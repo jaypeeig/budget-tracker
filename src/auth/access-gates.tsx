@@ -22,9 +22,13 @@ export async function WhenPending({ children }: { children: ReactNode }) {
 }
 
 /** Shows its children only to admins; everyone else goes to the admin sign-in page. */
-export async function WhenAdmin({ children }: { children: (name: string) => ReactNode }) {
+export async function WhenAdmin({
+  children,
+}: {
+  children: (admin: { id: string; name: string }) => ReactNode;
+}) {
   const user = await getCurrentUser();
   const decision = decideAdminAccess(user);
   if (!user || !decision.allowed) redirect("/admin/login");
-  return children(user.name);
+  return children({ id: user.id, name: user.name });
 }
