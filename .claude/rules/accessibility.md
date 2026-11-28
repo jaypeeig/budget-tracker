@@ -1,0 +1,20 @@
+# Accessibility: WCAG 2.2 AA
+
+Every page must meet WCAG 2.2 level AA. `pnpm a11y` (axe-core in Chromium) scans every static route in `src/app` at desktop and mobile sizes, in light and dark mode, against the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` rules. It fails the pre-push hook (`pnpm verify`) and the CI `check` job, so a violation blocks the PR.
+
+## Build to these
+
+- Use native elements: `button` for actions, `a` for navigation, `label` tied to every input. One `h1` per page, headings in order, one `main` landmark.
+- Text contrast at least 4.5:1 (3:1 for large text and UI borders). Never convey meaning by colour alone.
+- Click and tap targets at least 24 by 24 CSS px, or spaced so a 24px circle around each does not overlap another target (WCAG 2.5.8).
+- Everything works by keyboard, with a visible focus ring that nothing covers (2.4.7, 2.4.11). Do not remove outlines without a replacement.
+- Images have `alt` (empty `alt=""` when decorative). Icon-only controls have an accessible name.
+- Set `lang` on `<html>` and a unique `<title>` per page.
+- Layouts reflow at 320px width with no horizontal scroll, and survive 200% zoom.
+- Link text makes sense out of context. No "click here".
+
+## What the check does not cover
+
+Automated rules find about a third of WCAG problems. Review by hand: keyboard order and traps, meaningful `alt` text, error messages and instructions in forms, motion and timing, screen-reader announcements. Run the keyboard through any new interactive feature before opening the PR.
+
+A new route is picked up automatically. Dynamic routes (`[param]`) and routes behind login are not scanned yet: add a fixture URL to `scripts/check-a11y.mjs` when the first one exists.
