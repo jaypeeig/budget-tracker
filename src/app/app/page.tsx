@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Your budget | Budget Tracker" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground p-6 text-sm">Loading</p>}>
+    <Suspense fallback={<p className="text-muted-foreground p-6 text-base">Loading</p>}>
       <WhenApproved>{(name) => <AppHome name={name} />}</WhenApproved>
     </Suspense>
   );
