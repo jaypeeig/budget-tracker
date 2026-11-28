@@ -17,7 +17,8 @@
     "a11y": "node scripts/check-a11y.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/db-migrate.mjs",
-    "vercel-build": "if [ \"$VERCEL_ENV\" = production ]; then node scripts/db-migrate.mjs; fi && next build"
+    "vercel-build": "if [ \"$VERCEL_ENV\" = production ]; then node scripts/db-migrate.mjs && node scripts/promote-admin.mjs; fi && next build",
+    "admin:promote": "node scripts/promote-admin.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
