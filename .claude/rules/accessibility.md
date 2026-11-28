@@ -12,6 +12,7 @@ Every page must meet WCAG 2.2 level AA. `pnpm a11y` (axe-core in Chromium) scans
 
 - Use native elements: `button` for actions, `a` for navigation, `label` tied to every input. One `h1` per page, headings in order, one `main` landmark.
 - Text contrast at least 4.5:1 (3:1 for large text and UI borders). Never convey meaning by colour alone.
+- A form field's border needs 3:1 against the page (WCAG 1.4.11). axe does not check it, so look at the screenshot. The shadcn `--input` token is set to meet it; keep it that way.
 - Click and tap targets at least 24 by 24 CSS px, or spaced so a 24px circle around each does not overlap another target (WCAG 2.5.8).
 - Everything works by keyboard, with a visible focus ring that nothing covers (2.4.7, 2.4.11). Do not remove outlines without a replacement.
 - Images have `alt` (empty `alt=""` when decorative). Icon-only controls have an accessible name.
