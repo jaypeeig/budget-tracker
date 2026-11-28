@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { account, user } from "@/db/schema";
 
 import { buildDb } from "../../tests/builders/build-db";
-import { buildMailer } from "../../tests/builders/build-mailer";
+import { buildEmail } from "../../tests/builders/build-email";
 import { type Auth, createAuth } from "./auth";
 
 const SECRET = "test-secret-test-secret-test-secret-0000";
@@ -24,16 +24,16 @@ function signUp(auth: Auth, overrides: { email?: string; password?: string } = {
 describe("auth", () => {
   let db: TestDb;
   let auth: Auth;
-  let sent: ReturnType<typeof buildMailer>["sent"];
+  let sent: ReturnType<typeof buildEmail>["sent"];
 
   beforeEach(async () => {
     db = await buildDb();
-    const built = buildMailer();
+    const built = buildEmail();
     sent = built.sent;
     auth = createAuth(db, {
       secret: SECRET,
       baseURL: "http://localhost:3000",
-      mailer: built.mailer,
+      email: built.email,
     });
   });
 
@@ -94,7 +94,7 @@ describe("auth", () => {
 
   describe("Given email is off", () => {
     beforeEach(() => {
-      auth = createAuth(db, { secret: SECRET, baseURL: "http://localhost:3000", mailer: null });
+      auth = createAuth(db, { secret: SECRET, baseURL: "http://localhost:3000", email: null });
     });
 
     describe("When someone signs up and then signs in", () => {
