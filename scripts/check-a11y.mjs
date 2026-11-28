@@ -73,7 +73,9 @@ if (!base) {
   );
 }
 
-const paths = routes();
+// A path that exists nowhere, to scan the not-found page too. It must answer 404.
+const NOT_FOUND_ROUTE = "/this-page-does-not-exist";
+const paths = [...routes(), NOT_FOUND_ROUTE];
 const failures = [];
 let scans = 0;
 const browser = await chromium.launch();
@@ -86,7 +88,10 @@ try {
       for (const route of paths) {
         const page = await context.newPage();
         const response = await page.goto(new URL(route, base).href, { waitUntil: "networkidle" });
-        if (!response?.ok()) throw new Error(`${route} responded ${response?.status()}`);
+        const expected = route === NOT_FOUND_ROUTE ? 404 : 200;
+        if (response?.status() !== expected) {
+          throw new Error(`${route} responded ${response?.status()}, expected ${expected}`);
+        }
         const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
         scans++;
         for (const v of violations) failures.push({ route, size, colorScheme, ...v });
