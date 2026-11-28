@@ -92,6 +92,22 @@ describe("auth", () => {
     });
   });
 
+  describe("Given email is off", () => {
+    beforeEach(() => {
+      auth = createAuth(db, { secret: SECRET, baseURL: "http://localhost:3000", mailer: null });
+    });
+
+    describe("When someone signs up and then signs in", () => {
+      it("Then sign-in works without verifying an email", async () => {
+        await signUp(auth);
+
+        const result = await auth.api.signInEmail({ body: { email: EMAIL, password: PASSWORD } });
+
+        expect(result.user.email).toBe(EMAIL);
+      });
+    });
+  });
+
   describe("Given an empty database", () => {
     describe("When someone signs up with a valid email and password", () => {
       beforeEach(async () => {

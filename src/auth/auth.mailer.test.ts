@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 
-import { createBrevoMailer, getMailer } from "./auth.mailer";
+import { createBrevoMailer, getMailer, isEmailEnabled } from "./auth.mailer";
 
 const MESSAGE = { to: "ada@example.com", subject: "Verify", text: "https://example.com/verify" };
 
@@ -25,11 +25,25 @@ describe("mailer", () => {
   });
 
   describe("Given production without Brevo settings", () => {
-    describe("When an email is sent", () => {
-      it("Then it throws instead of silently dropping the email", async () => {
-        const mailer = getMailer({ NODE_ENV: "production" } as NodeJS.ProcessEnv);
+    const env = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
 
-        await expect(mailer.send(MESSAGE)).rejects.toBeInstanceOf(Error);
+    describe("When the mailer is requested", () => {
+      it("Then email is off", () => {
+        expect(getMailer(env)).toBeNull();
+      });
+
+      it("Then isEmailEnabled is false", () => {
+        expect(isEmailEnabled(env)).toBe(false);
+      });
+    });
+  });
+
+  describe("Given production with Brevo settings", () => {
+    describe("When isEmailEnabled is asked", () => {
+      it("Then it is true", () => {
+        const env = { NODE_ENV: "production", BREVO_API_KEY: "k", EMAIL_FROM: "me@example.com" };
+
+        expect(isEmailEnabled(env as NodeJS.ProcessEnv)).toBe(true);
       });
     });
   });
