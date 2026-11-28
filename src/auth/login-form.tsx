@@ -28,11 +28,15 @@ export function LoginForm() {
       setError("Confirm your email first. We sent you a new link.");
       return;
     }
+    if (failure?.code === "BANNED_USER") {
+      setError("This account is disabled. Ask the admin.");
+      return;
+    }
     if (failure) {
       setError("The email or password is wrong.");
       return;
     }
-    router.push("/");
+    router.push("/app");
   }
 
   return (
