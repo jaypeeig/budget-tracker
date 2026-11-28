@@ -9,18 +9,21 @@ import * as schema from "@/db/schema";
 import { getMailer } from "./auth.mailer";
 import type { Mailer } from "./auth.types";
 
-export type AuthOptions = { secret: string; baseURL: string; mailer: Mailer };
+/** `mailer: null` turns email off: no verification step, no emailed password reset. */
+export type AuthOptions = { secret: string; baseURL: string; mailer: Mailer | null };
 
-export function createAuth(db: Db, { secret, baseURL, mailer }: AuthOptions) {
-  return betterAuth({
-    secret,
-    baseURL,
-    database: drizzleAdapter(db, { provider: "sqlite", schema }),
+function emailFeatures(mailer: Mailer | null) {
+  if (!mailer) return { emailAndPassword: {}, emailVerification: undefined };
+  return {
     emailAndPassword: {
-      enabled: true,
-      minPasswordLength: 10,
       requireEmailVerification: true,
-      sendResetPassword: async ({ user, url }) => {
+      sendResetPassword: async ({
+        user,
+        url,
+      }: {
+        user: { name: string; email: string };
+        url: string;
+      }) => {
         await mailer.send({
           to: user.email,
           subject: "Reset your Budget Tracker password",
@@ -32,7 +35,13 @@ export function createAuth(db: Db, { secret, baseURL, mailer }: AuthOptions) {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: false,
-      sendVerificationEmail: async ({ user, url }) => {
+      sendVerificationEmail: async ({
+        user,
+        url,
+      }: {
+        user: { name: string; email: string };
+        url: string;
+      }) => {
         await mailer.send({
           to: user.email,
           subject: "Confirm your Budget Tracker email",
@@ -40,6 +49,17 @@ export function createAuth(db: Db, { secret, baseURL, mailer }: AuthOptions) {
         });
       },
     },
+  };
+}
+
+export function createAuth(db: Db, { secret, baseURL, mailer }: AuthOptions) {
+  const email = emailFeatures(mailer);
+  return betterAuth({
+    secret,
+    baseURL,
+    database: drizzleAdapter(db, { provider: "sqlite", schema }),
+    emailAndPassword: { enabled: true, minPasswordLength: 10, ...email.emailAndPassword },
+    emailVerification: email.emailVerification,
     user: {
       additionalFields: {
         // pending until an admin approves the account

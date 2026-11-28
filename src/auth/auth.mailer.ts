@@ -40,17 +40,15 @@ export function createConsoleMailer(): Mailer {
   };
 }
 
-function createUnconfiguredMailer(): Mailer {
-  return {
-    async send() {
-      throw new Error("Email is not configured: set BREVO_API_KEY and EMAIL_FROM");
-    },
-  };
+/** True when emails can be sent: Brevo is configured, or this is local development. */
+export function isEmailEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.BREVO_API_KEY && env.EMAIL_FROM) || env.NODE_ENV !== "production";
 }
 
-export function getMailer(env: NodeJS.ProcessEnv = process.env): Mailer {
+/** `null` means email is off: no verification step and no emailed password reset. */
+export function getMailer(env: NodeJS.ProcessEnv = process.env): Mailer | null {
   if (env.BREVO_API_KEY && env.EMAIL_FROM) {
     return createBrevoMailer({ apiKey: env.BREVO_API_KEY, from: env.EMAIL_FROM });
   }
-  return env.NODE_ENV === "production" ? createUnconfiguredMailer() : createConsoleMailer();
+  return env.NODE_ENV === "production" ? null : createConsoleMailer();
 }
