@@ -32,7 +32,7 @@ Use the role tokens (`bg-primary`, `text-muted-foreground`, `border-input`). No 
 - Left-align text. Centre only short text of three lines or fewer. No justified or right-aligned text.
 - Bold is for headings. Do not bold running text for emphasis. Links are underlined.
 - Leave generous white space. One accent per screen, not a rainbow.
-- Interactive targets are at least 40px tall.
+- Interactive targets are at least 40px tall. `Button` only has the sizes `default`, `lg` and `icon` for that reason: do not add smaller ones.
 
 ## Enforced by
 
