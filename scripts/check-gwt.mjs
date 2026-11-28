@@ -1,5 +1,6 @@
 // Enforces Given / When / Then structure in unit tests:
-//   describe("Unit") > describe("Given ...") > describe("When ...") > it("Then ...")
+//   describe("Unit") > describe("Given ...") > [describe("When ...")] > it("Then ...")
+// The When block is optional: small pure functions need only one describe per Given.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -42,8 +43,10 @@ for (const file of walk("src")) {
         errors.push(`${where} it() must start with "Then ": "${title}"`);
       const g = stack.findIndex((s) => s.title.startsWith("Given "));
       const w = stack.findIndex((s) => s.title.startsWith("When "));
-      if (g === -1 || w === -1 || g > w)
-        errors.push(`${where} it() must sit inside describe("Given ...") > describe("When ...")`);
+      if (g === -1) errors.push(`${where} it() must sit inside a describe("Given ...")`);
+      else if (w !== -1 && w < g) {
+        errors.push(`${where} describe("When ...") must be nested inside describe("Given ...")`);
+      }
     });
 }
 
