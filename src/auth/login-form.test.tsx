@@ -37,6 +37,20 @@ describe("LoginForm", () => {
     });
   });
 
+  describe("Given the account is disabled", () => {
+    beforeEach(() => {
+      signInEmail.mockResolvedValue({ error: { code: "BANNED_USER" } });
+    });
+
+    describe("When the user submits the form", () => {
+      beforeEach(fillAndSubmit);
+
+      it("Then it tells them to ask the admin", async () => {
+        expect(await screen.findByText(/account is disabled/i)).toBeInTheDocument();
+      });
+    });
+  });
+
   describe("Given the email or password is wrong", () => {
     beforeEach(() => {
       signInEmail.mockResolvedValue({ error: { code: "INVALID_EMAIL_OR_PASSWORD" } });
@@ -59,8 +73,8 @@ describe("LoginForm", () => {
     describe("When the user submits the form", () => {
       beforeEach(fillAndSubmit);
 
-      it("Then it goes to the home page", async () => {
-        await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+      it("Then it goes to the app", async () => {
+        await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/app"));
       });
     });
   });
