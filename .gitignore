@@ -54,3 +54,6 @@ next-env.d.ts
 # claude code (local, per-user)
 .claude/settings.local.json
 CLAUDE.local.md
+
+# pr screenshots (published by scripts/publish-screenshots.sh)
+.pr-screenshots/
