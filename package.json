@@ -16,9 +16,9 @@
     "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm a11y",
     "a11y": "node scripts/check-a11y.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs",
     "vercel-build": "if [ \"$VERCEL_ENV\" = production ]; then node scripts/db-migrate.mjs && node scripts/promote-admin.mjs; fi && next build",
-    "admin:promote": "node scripts/promote-admin.mjs"
+    "admin:promote": "node --env-file-if-exists=.env.local scripts/promote-admin.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -27,7 +27,6 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "nodemailer": "^10.6.1",
     "react": "19.3.0",
@@ -41,7 +40,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
-    "@types/node": "^20",
+    "@types/node": "^24.19.4",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -55,6 +54,9 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "packageManager": "pnpm@10.34.9"
 }
