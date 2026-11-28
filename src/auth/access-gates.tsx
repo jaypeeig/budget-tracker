@@ -1,0 +1,22 @@
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { decideAccess } from "./auth.access";
+import { getCurrentUser } from "./auth.session";
+
+/** Shows its children to approved users and admins; sends everyone else where they belong. */
+export async function WhenApproved({ children }: { children: (name: string) => ReactNode }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const decision = decideAccess(user);
+  if (!decision.allowed) redirect(decision.redirectTo);
+  return children(user.name);
+}
+
+/** Shows its children only to signed-in users still waiting for approval. */
+export async function WhenPending({ children }: { children: ReactNode }) {
+  const decision = decideAccess(await getCurrentUser());
+  if (decision.allowed) redirect("/app");
+  if (decision.redirectTo !== "/pending") redirect(decision.redirectTo);
+  return children;
+}
