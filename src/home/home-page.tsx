@@ -1,5 +1,6 @@
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 import { FEATURES, HERO } from "./home.content";
 
@@ -10,12 +11,12 @@ export function HomePage() {
         <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">{HERO.title}</h1>
         <p className="text-muted-foreground max-w-xl text-lg">{HERO.tagline}</p>
         <div className="flex flex-wrap justify-center gap-3">
-          <a href={HERO.primaryAction.href} className={buttonVariants({ size: "lg" })}>
+          <a href={HERO.primaryAction.href} className={cn(buttonVariants({ size: "lg" }))}>
             {HERO.primaryAction.label}
           </a>
           <a
             href={HERO.secondaryAction.href}
-            className={buttonVariants({ size: "lg", variant: "outline" })}
+            className={cn(buttonVariants({ size: "lg", variant: "outline" }))}
           >
             {HERO.secondaryAction.label}
           </a>
