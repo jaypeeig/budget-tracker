@@ -1,6 +1,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 
+import { databaseConfig } from "../../scripts/database-config.mjs";
 import * as schema from "./schema";
 
 export function createDb(url: string, authToken?: string) {
@@ -13,9 +14,7 @@ let shared: Db | undefined;
 
 /** One connection per server instance. Local dev falls back to a file database. */
 export function getDb(): Db {
-  shared ??= createDb(
-    process.env.TURSO_DATABASE_URL ?? "file:.data/dev.db",
-    process.env.TURSO_AUTH_TOKEN,
-  );
+  const { url, authToken } = databaseConfig();
+  shared ??= createDb(url, authToken);
   return shared;
 }
