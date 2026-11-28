@@ -2,8 +2,8 @@
 export function FormMessages({ error, status }: { error?: string; status?: string }) {
   return (
     <>
-      <div role="alert">{error ? <p className="text-destructive text-sm">{error}</p> : null}</div>
-      <output className="block">{status ? <p className="text-sm">{status}</p> : null}</output>
+      <div role="alert">{error ? <p className="text-destructive text-base">{error}</p> : null}</div>
+      <output className="block">{status ? <p className="text-base">{status}</p> : null}</output>
     </>
   );
 }

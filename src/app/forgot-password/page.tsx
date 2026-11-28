@@ -21,7 +21,7 @@ export default function Page() {
       {isEmailEnabled() ? (
         <ForgotPasswordForm />
       ) : (
-        <p className="text-sm">
+        <p className="text-base">
           Reset by email is not available yet. Ask the admin to set a new password for you.
         </p>
       )}

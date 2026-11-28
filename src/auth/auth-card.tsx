@@ -19,7 +19,7 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
         </CardHeader>
         <CardContent className="flex flex-col gap-4">{children}</CardContent>
         {footer ? (
-          <CardFooter className="flex-wrap gap-x-4 gap-y-2 text-sm">{footer}</CardFooter>
+          <CardFooter className="flex-wrap gap-x-4 gap-y-2 text-base">{footer}</CardFooter>
         ) : null}
       </Card>
     </main>

@@ -14,7 +14,7 @@ async function ResetFormWithToken({ searchParams }: { searchParams: SearchParams
   const { token } = await searchParams;
   if (typeof token !== "string" || token === "") {
     return (
-      <p role="alert" className="text-destructive text-sm">
+      <p role="alert" className="text-destructive text-base">
         This link is missing its token. Ask for a new reset link.
       </p>
     );
@@ -33,7 +33,7 @@ export default function Page({ searchParams }: PageProps<"/reset-password">) {
         </Link>
       }
     >
-      <Suspense fallback={<p className="text-muted-foreground text-sm">Loading</p>}>
+      <Suspense fallback={<p className="text-muted-foreground text-base">Loading</p>}>
         <ResetFormWithToken searchParams={searchParams} />
       </Suspense>
     </AuthCard>
