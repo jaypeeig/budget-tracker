@@ -27,7 +27,7 @@ You open one pull request for the current branch, with a clear description and s
 2. `node scripts/screenshots.mjs --base http://localhost:3123 /<route>=<name> ...` (desktop and mobile per route, saved to `.pr-screenshots/`). If Playwright's browser is missing, run `pnpm exec playwright install chromium` once.
 3. Stop the server with `kill "$(cat /tmp/pr-shots.pid)"`. Never use `pkill -f`: it matches your own shell.
 4. Open every PNG with Read and check it. Do not publish a screenshot that shows an error page, a stack trace, tokens, emails or any real user data. Fix or drop it.
-5. `scripts/publish-screenshots.sh .pr-screenshots <branch-name>` pushes the images to the `pr-assets` branch and prints one raw URL per image. Use those URLs in the PR body.
+5. `scripts/publish-screenshots.sh .pr-screenshots <branch-name> 2>/dev/null` pushes the images to the `pr-assets` branch and prints one raw URL per image on stdout. Keep stderr out: git's `remote:` lines are not URLs. Check each URL returns 200 with `curl -s -o /dev/null -w '%{http_code}'` before using it in the PR body.
 6. If the change has no UI (an API route, a service), skip screenshots. Show a real request and response from the running server instead (`curl` with throwaway input), and say "No UI change".
 
 ## 4. Create the PR
