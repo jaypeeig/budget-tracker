@@ -6,14 +6,40 @@ import { admin } from "better-auth/plugins";
 import { type Db, getDb } from "@/db/client";
 import * as schema from "@/db/schema";
 
-export type AuthOptions = { secret: string; baseURL: string };
+import { getMailer } from "./auth.mailer";
+import type { Mailer } from "./auth.types";
 
-export function createAuth(db: Db, { secret, baseURL }: AuthOptions) {
+export type AuthOptions = { secret: string; baseURL: string; mailer: Mailer };
+
+export function createAuth(db: Db, { secret, baseURL, mailer }: AuthOptions) {
   return betterAuth({
     secret,
     baseURL,
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
-    emailAndPassword: { enabled: true, minPasswordLength: 10 },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 10,
+      requireEmailVerification: true,
+      sendResetPassword: async ({ user, url }) => {
+        await mailer.send({
+          to: user.email,
+          subject: "Reset your Budget Tracker password",
+          text: `Hi ${user.name},\n\nUse this link to choose a new password. It works for one hour:\n${url}\n\nIf you did not ask for this, ignore this email.`,
+        });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: false,
+      sendVerificationEmail: async ({ user, url }) => {
+        await mailer.send({
+          to: user.email,
+          subject: "Confirm your Budget Tracker email",
+          text: `Hi ${user.name},\n\nConfirm your email to finish registering:\n${url}\n\nAfter that, the admin approves your account before you can sign in.`,
+        });
+      },
+    },
     user: {
       additionalFields: {
         // pending until an admin approves the account
@@ -33,6 +59,7 @@ export function getAuth(): Auth {
   shared ??= createAuth(getDb(), {
     secret: process.env.BETTER_AUTH_SECRET ?? "",
     baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+    mailer: getMailer(),
   });
   return shared;
 }
