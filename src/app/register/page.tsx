@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AuthCard } from "@/auth/auth-card";
+import { isEmailEnabled } from "@/auth/auth.mailer";
 import { RegisterForm } from "@/auth/register-form";
 
 export const metadata: Metadata = { title: "Create account | Budget Tracker" };
@@ -17,7 +18,7 @@ export default function Page() {
         </Link>
       }
     >
-      <RegisterForm />
+      <RegisterForm emailEnabled={isEmailEnabled()} />
     </AuthCard>
   );
 }

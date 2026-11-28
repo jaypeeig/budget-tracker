@@ -8,7 +8,7 @@ import { authClient } from "./auth-client";
 import { FormField } from "./form-field";
 import { FormMessages } from "./form-messages";
 
-export function RegisterForm() {
+export function RegisterForm({ emailEnabled }: { emailEnabled: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [status, setStatus] = useState<string>();
@@ -30,7 +30,9 @@ export function RegisterForm() {
       return;
     }
     setStatus(
-      "Check your email and open the link to confirm your address. Then the admin approves your account.",
+      emailEnabled
+        ? "Check your email and open the link to confirm your address. Then the admin approves your account."
+        : "Your account is created. The admin approves it before you can sign in.",
     );
   }
 
