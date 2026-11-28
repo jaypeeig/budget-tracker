@@ -16,7 +16,7 @@ export function FormField({ id, label, hint, ...props }: FormFieldProps) {
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} name={id} aria-describedby={hintId} required {...props} />
       {hint ? (
-        <p id={hintId} className="text-muted-foreground text-sm">
+        <p id={hintId} className="text-muted-foreground text-base">
           {hint}
         </p>
       ) : null}
