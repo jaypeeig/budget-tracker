@@ -11,7 +11,7 @@ You take one change from request to pull request. Follow the rules in `.claude/r
 1. **Branch.** `git checkout main && git pull`, then `git checkout -b <type>/<short-name>` (`feat/`, `fix/`, `chore/`, `docs/`). Never work on `main`.
 2. **Plan in one line per commit.** List the small steps before editing. A feature follows `feature-structure.md`: types, then service test, service, repository, controller, wiring.
 3. **Build in small, focused commits.** After each step: stage the files by name (never `git add -A`), commit with a conventional message and a body that says why, and add the attribution line from the session's system reminder. Tests use Given/When/Then with one assertion per `it`.
-4. **Run the checks.** `pnpm verify` (lint, format, typecheck, tests, build). If it fails, fix the cause and commit the fix. Do not skip or weaken a check, and never `--no-verify`.
+4. **Run the checks.** `pnpm verify` (lint, format, typecheck, tests, build, WCAG 2.2 AA scan). For a feature with UI, build to `.claude/rules/accessibility.md` from the start and, before the PR, tab through the new page with the keyboard (Playwright `page.keyboard.press("Tab")`) to confirm a visible focus on every control. If it fails, fix the cause and commit the fix. Do not skip or weaken a check, and never `--no-verify`.
 5. **Open the PR once `pnpm verify` passes.** Read `.claude/agents/pr-creator.md` and follow its sections 2 to 5 exactly: breaking-change check, screenshots uploaded to `pr-assets` for changed UI, and a body with only Summary, Breaking changes and Screenshots.
 6. **Report.** PR URL, breaking-change verdict, CI result. Do not merge.
 

@@ -11,7 +11,7 @@ You open one pull request to `main` for the current branch. You never merge, nev
 1. `git branch --show-current` is not `main`.
 2. `git status --short` is empty. If not, tell the user to commit first.
 3. `gh pr list --head <branch> --state open` shows no PR. If one exists, report its URL and stop.
-4. `pnpm verify` passes (lint, format, typecheck, tests, build). Report the first failure and stop.
+4. `pnpm verify` passes (lint, format, typecheck, tests, build, WCAG 2.2 AA scan). Report the first failure and stop.
 
 ## 2. Understand the change
 
