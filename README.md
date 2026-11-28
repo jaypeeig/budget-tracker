@@ -40,19 +40,19 @@ Register a second account to try the approval flow: it waits on `/pending` until
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Start the dev server |
-| `pnpm build` / `pnpm start` | Production build, then serve it |
-| `pnpm verify` | Everything CI runs: lint, format check, typecheck, tests, build, WCAG scan |
-| `pnpm lint` | oxlint (every `jsx-a11y` rule) and the Given/When/Then structure check |
-| `pnpm format` / `pnpm format:check` | oxfmt |
-| `pnpm typecheck` | `next typegen` then `tsc` |
-| `pnpm test` / `pnpm test:watch` | Vitest |
-| `pnpm a11y` | WCAG 2.2 AA scan with axe-core (build first; needs `pnpm exec playwright install chromium` once) |
-| `pnpm db:generate` | Create a migration after changing `src/db/schema.ts` |
-| `pnpm db:migrate` | Apply migrations to the configured database |
-| `pnpm admin:promote <email>` | Make a registered account an approved admin |
+| Command                             | What it does                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                          | Start the dev server                                                                             |
+| `pnpm build` / `pnpm start`         | Production build, then serve it                                                                  |
+| `pnpm verify`                       | Everything CI runs: lint, format check, typecheck, tests, build, WCAG scan                       |
+| `pnpm lint`                         | oxlint (every `jsx-a11y` rule) and the Given/When/Then structure check                           |
+| `pnpm format` / `pnpm format:check` | oxfmt                                                                                            |
+| `pnpm typecheck`                    | `next typegen` then `tsc`                                                                        |
+| `pnpm test` / `pnpm test:watch`     | Vitest                                                                                           |
+| `pnpm a11y`                         | WCAG 2.2 AA scan with axe-core (build first; needs `pnpm exec playwright install chromium` once) |
+| `pnpm db:generate`                  | Create a migration after changing `src/db/schema.ts`                                             |
+| `pnpm db:migrate`                   | Apply migrations to the configured database                                                      |
+| `pnpm admin:promote <email>`        | Make a registered account an approved admin                                                      |
 
 `.env.local` is loaded by `pnpm dev` and by `db:migrate` and `admin:promote`.
 
@@ -73,21 +73,21 @@ An admin is an ordinary account with the `admin` role. Disabling someone blocks 
 
 ## Project layout
 
-| Path | Contents |
-| --- | --- |
-| `src/app` | Routes: pages and API handlers. Kept thin |
-| `src/auth` | Registration, sign-in, approval gate, forms, the Better Auth setup |
-| `src/admin` | The dashboard: types, repository, service, controller, UI |
-| `src/email` | The email port and its providers (Brevo, SMTP, console) |
-| `src/errors` | Named errors with codes, and plain-language messages |
-| `src/db` | Database client and schema |
-| `src/home`, `src/not-found` | The landing page and the 404 page |
-| `src/design` | Tests that guard the colour tokens |
-| `src/components/ui` | shadcn/ui components |
-| `tests/builders` | Test data builders (in-memory database, fake email, SMTP sink) |
-| `scripts` | Migrations, admin promotion, WCAG scan, screenshots |
-| `drizzle` | SQL migrations |
-| `.claude` | Agents and rules for Claude Code (see below) |
+| Path                        | Contents                                                           |
+| --------------------------- | ------------------------------------------------------------------ |
+| `src/app`                   | Routes: pages and API handlers. Kept thin                          |
+| `src/auth`                  | Registration, sign-in, approval gate, forms, the Better Auth setup |
+| `src/admin`                 | The dashboard: types, repository, service, controller, UI          |
+| `src/email`                 | The email port and its providers (Brevo, SMTP, console)            |
+| `src/errors`                | Named errors with codes, and plain-language messages               |
+| `src/db`                    | Database client and schema                                         |
+| `src/home`, `src/not-found` | The landing page and the 404 page                                  |
+| `src/design`                | Tests that guard the colour tokens                                 |
+| `src/components/ui`         | shadcn/ui components                                               |
+| `tests/builders`            | Test data builders (in-memory database, fake email, SMTP sink)     |
+| `scripts`                   | Migrations, admin promotion, WCAG scan, screenshots                |
+| `drizzle`                   | SQL migrations                                                     |
+| `.claude`                   | Agents and rules for Claude Code (see below)                       |
 
 Stack: Next.js 16 (App Router, `cacheComponents`), React 19, Tailwind 4, shadcn/ui, Better Auth, Drizzle with libSQL (SQLite locally, Turso in production), Vitest, Playwright and axe-core, oxlint and oxfmt, Vercel.
 
@@ -95,14 +95,14 @@ Stack: Next.js 16 (App Router, `cacheComponents`), React 19, Tailwind 4, shadcn/
 
 Every setting is in [`.env.example`](.env.example), with comments. The ones that matter:
 
-| Variable | Needed | Meaning |
-| --- | --- | --- |
-| `BETTER_AUTH_SECRET` | Yes | Signs sessions. Use `openssl rand -base64 32` in production |
-| `BETTER_AUTH_URL` | Yes | The public address of the app |
-| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Production | One fixed Turso database. Unset locally: a SQLite file is used |
-| `EMAIL_PROVIDER` | No | `off` (default), `smtp`, `brevo`, `console` (local only) |
+| Variable                                | Needed     | Meaning                                                                                            |
+| --------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                    | Yes        | Signs sessions. Use `openssl rand -base64 32` in production                                        |
+| `BETTER_AUTH_URL`                       | Yes        | The public address of the app                                                                      |
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN`   | Production | One fixed Turso database. Unset locally: a SQLite file is used                                     |
+| `EMAIL_PROVIDER`                        | No         | `off` (default), `smtp`, `brevo`, `console` (local only)                                           |
 | `EMAIL_FROM`, `SMTP_*`, `BREVO_API_KEY` | With email | Provider settings. See [.claude/rules/email.md](.claude/rules/email.md), which has the Gmail steps |
-| `ADMIN_EMAIL` | Production | The registered account to make admin at the next deploy |
+| `ADMIN_EMAIL`                           | Production | The registered account to make admin at the next deploy                                            |
 
 ## Quality gates
 
@@ -139,25 +139,25 @@ Every change goes through a branch and a pull request, merged with a rebase so t
 
 `.claude/agents` has three agents: `feature-builder` (a change from branch to pull request), `committer` (small, checked commits) and `pr-creator` (screenshots and the pull request). `.claude/rules` holds the conventions they follow:
 
-| Rule | Covers |
-| --- | --- |
-| `workflow.md` | Branches, checks, pull requests, merging |
-| `feature-structure.md` | The folder layout of a feature |
-| `unit-tests.md` | Given / When / Then |
-| `errors.md` | Named errors, codes, hints |
-| `design-system.md` | Colours, type, sizes |
-| `accessibility.md` | WCAG 2.2 AA |
-| `email.md` | The email port, providers, Gmail setup |
-| `deployment.md` | Vercel and Turso rules |
+| Rule                   | Covers                                   |
+| ---------------------- | ---------------------------------------- |
+| `workflow.md`          | Branches, checks, pull requests, merging |
+| `feature-structure.md` | The folder layout of a feature           |
+| `unit-tests.md`        | Given / When / Then                      |
+| `errors.md`            | Named errors, codes, hints               |
+| `design-system.md`     | Colours, type, sizes                     |
+| `accessibility.md`     | WCAG 2.2 AA                              |
+| `email.md`             | The email port, providers, Gmail setup   |
+| `deployment.md`        | Vercel and Turso rules                   |
 
 ## Troubleshooting
 
-| Symptom | Fix |
-| --- | --- |
-| `pnpm a11y` cannot launch a browser | `pnpm exec playwright install chromium` |
-| `typecheck` mentions `.next/dev/types` | `rm -rf .next` and run it again |
-| A push is rejected by the hook | Run `pnpm verify` to see which check failed |
-| "Too many attempts" when signing in | Sign-in is limited to three tries per ten seconds. Wait a moment |
-| Registered locally but cannot sign in | Email is on. Set `EMAIL_PROVIDER=off` in `.env.local` and restart, or open the link printed in the terminal |
-| Build log says `No account for ... yet` | The `ADMIN_EMAIL` account is not registered on that database yet. Register it, then redeploy |
-| `EADDRINUSE` on port 3000 | Another dev server is running: `pnpm dev -p 3001`, and set `BETTER_AUTH_URL` to match |
+| Symptom                                 | Fix                                                                                                                                                                                                         |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm a11y` cannot launch a browser     | `pnpm exec playwright install chromium`                                                                                                                                                                     |
+| `typecheck` mentions `.next/dev/types`  | `rm -rf .next` and run it again                                                                                                                                                                             |
+| A push is rejected by the hook          | Run `pnpm verify` to see which check failed                                                                                                                                                                 |
+| "Too many attempts" when signing in     | Sign-in is limited to three tries per ten seconds. Wait a moment                                                                                                                                            |
+| Registered locally but cannot sign in   | Email is on. Set `EMAIL_PROVIDER=off` in `.env.local` and restart, or open the link printed in the terminal                                                                                                 |
+| Build log says `No account for ... yet` | The `ADMIN_EMAIL` account is not registered on that database yet. Register it, then redeploy                                                                                                                |
+| Port 3000 is busy                       | Next quietly picks another port and prints it. Set `BETTER_AUTH_URL` in `.env.local` to that exact address and restart, or sign-in and registration are refused. Or choose one yourself: `pnpm dev -p 3200` |
