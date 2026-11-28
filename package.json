@@ -13,12 +13,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "prepare": "husky",
-    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm a11y",
+    "verify": "pnpm lint && pnpm docs:check && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm a11y",
     "a11y": "node scripts/check-a11y.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs",
     "vercel-build": "if [ \"$VERCEL_ENV\" = production ]; then node scripts/db-migrate.mjs && node scripts/promote-admin.mjs; fi && next build",
-    "admin:promote": "node --env-file-if-exists=.env.local scripts/promote-admin.mjs"
+    "admin:promote": "node --env-file-if-exists=.env.local scripts/promote-admin.mjs",
+    "docs:check": "node scripts/check-docs.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
