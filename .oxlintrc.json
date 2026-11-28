@@ -68,6 +68,12 @@
         "vitest/valid-title": "error",
         "vitest/valid-expect": "error"
       }
+    },
+    {
+      "files": ["src/components/ui/label.tsx"],
+      "rules": {
+        "jsx-a11y/label-has-associated-control": "off"
+      }
     }
   ]
 }
