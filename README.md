@@ -53,6 +53,7 @@ Register a second account to try the approval flow: it waits on `/pending` until
 | `pnpm db:generate`                  | Create a migration after changing `src/db/schema.ts`                                             |
 | `pnpm db:migrate`                   | Apply migrations to the configured database                                                      |
 | `pnpm admin:promote <email>`        | Make a registered account an approved admin                                                      |
+| `pnpm docs:check`                   | Check that the docs still match the code: commands, settings, paths, links, rules                |
 
 `.env.local` is loaded by `pnpm dev` and by `db:migrate` and `admin:promote`.
 
@@ -83,6 +84,7 @@ An admin is an ordinary account with the `admin` role. Disabling someone blocks 
 | `src/db`                    | Database client and schema                                         |
 | `src/home`, `src/not-found` | The landing page and the 404 page                                  |
 | `src/design`                | Tests that guard the colour tokens                                 |
+| `src/lib`                   | Small shared helpers                                               |
 | `src/components/ui`         | shadcn/ui components                                               |
 | `tests/builders`            | Test data builders (in-memory database, fake email, SMTP sink)     |
 | `scripts`                   | Migrations, admin promotion, WCAG scan, screenshots                |
@@ -109,6 +111,7 @@ Every setting is in [`.env.example`](.env.example), with comments. The ones that
 - **Pre-push hook** runs `pnpm verify`. A push with a failing test, lint error, type error, failed build or accessibility violation is blocked.
 - **CI** runs the same checks on every pull request and every push to `main`. `main` requires them to pass.
 - **Tests** are written Given / When / Then with one assertion each. See `.claude/rules/unit-tests.md`.
+- **Docs** are checked too: `pnpm docs:check` fails when the README, `.env.example` or the rules say something the code no longer does.
 - **Accessibility** targets WCAG 2.2 AA. `pnpm a11y` seeds a throwaway database, signs in as a pending user, an approved user and the admin, and scans every page in light and dark mode at desktop and phone sizes.
 
 ## Deploy (Vercel and Turso)
@@ -137,7 +140,7 @@ Every change goes through a branch and a pull request, merged with a rebase so t
 
 ### Claude Code agents and rules
 
-`.claude/agents` has three agents: `feature-builder` (a change from branch to pull request), `committer` (small, checked commits) and `pr-creator` (screenshots and the pull request). `.claude/rules` holds the conventions they follow:
+`.claude/agents` has three agents: `feature-builder` (a change from branch to pull request), `committer` (small, checked commits) and `pr-creator` (screenshots and the pull request). `.claude/skills/docs-hygiene` is a skill that audits and updates the docs: run it after changing commands, settings, folders or rules. `.claude/rules` holds the conventions they follow:
 
 | Rule                   | Covers                                   |
 | ---------------------- | ---------------------------------------- |
