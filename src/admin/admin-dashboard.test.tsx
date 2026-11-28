@@ -30,12 +30,12 @@ describe("AdminDashboard", () => {
         expect(screen.getAllByRole("row")).toHaveLength(3);
       });
 
-      it("Then a pending user's status is written out, not only coloured", () => {
+      it("Then a pending user's status is written out, for both phone and wide layouts", () => {
         render(<AdminDashboard admin={{ name: "Jaypee" }} users={USERS} counts={COUNTS} />);
 
         const row = screen.getByRole("row", { name: /pat@example\.com/i });
 
-        expect(within(row).getByText("Pending")).toBeInTheDocument();
+        expect(within(row).getAllByText("Pending")).toHaveLength(2);
       });
 
       it("Then the waiting-for-approval count is shown", () => {

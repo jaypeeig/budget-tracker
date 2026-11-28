@@ -13,6 +13,16 @@ const BADGE: Record<AccountStatus, { label: string; className: string }> = {
 
 const DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
+function StatusBadge({ status }: { status: AccountStatus }) {
+  return (
+    <span
+      className={cn("inline-block rounded-md px-2 py-0.5 font-semibold", BADGE[status].className)}
+    >
+      {BADGE[status].label}
+    </span>
+  );
+}
+
 type AdminDashboardProps = {
   admin: { name: string };
   users: AdminUser[];
@@ -59,20 +69,14 @@ export function AdminDashboard({ admin, users, counts }: AdminDashboardProps) {
             tabIndex={0}
             className="border-border overflow-x-auto rounded-xl border"
           >
-            <table className="w-full min-w-[44rem] border-collapse text-left">
+            <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="bg-muted">
                   <th scope="col" className="px-4 py-3 font-semibold">
-                    Name
+                    User
                   </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
-                    Email
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
+                  <th scope="col" className="hidden px-4 py-3 font-semibold sm:table-cell">
                     Status
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
-                    Registered
                   </th>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     Actions
@@ -82,22 +86,18 @@ export function AdminDashboard({ admin, users, counts }: AdminDashboardProps) {
               <tbody>
                 {users.map((user) => (
                   <tr key={user.id} className="border-border border-t align-top">
-                    <th scope="row" className="px-4 py-3 font-semibold">
-                      {user.name}
-                    </th>
-                    <td className="px-4 py-3 break-all">{user.email}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={cn(
-                          "inline-block rounded-md px-2 py-0.5 font-semibold",
-                          BADGE[user.status].className,
-                        )}
-                      >
-                        {BADGE[user.status].label}
+                    <th scope="row" className="px-4 py-3 text-left font-normal">
+                      <span className="block font-semibold">{user.name}</span>
+                      <span className="block [overflow-wrap:anywhere]">{user.email}</span>
+                      <span className="text-muted-foreground block">
+                        Registered {DATE.format(new Date(user.createdAt))}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {DATE.format(new Date(user.createdAt))}
+                      <span className="mt-2 block sm:hidden">
+                        <StatusBadge status={user.status} />
+                      </span>
+                    </th>
+                    <td className="hidden px-4 py-3 sm:table-cell">
+                      <StatusBadge status={user.status} />
                     </td>
                     <td className="px-4 py-3">
                       <UserActions user={user} />
