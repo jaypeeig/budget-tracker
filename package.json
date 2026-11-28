@@ -14,12 +14,17 @@
     "test:watch": "vitest",
     "prepare": "husky",
     "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm a11y",
-    "a11y": "node scripts/check-a11y.mjs"
+    "a11y": "node scripts/check-a11y.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/db-migrate.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@libsql/client": "^0.18.0",
+    "better-auth": "^1.7.28",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "react": "19.3.0",
@@ -37,6 +42,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
+    "drizzle-kit": "^0.31.11",
     "husky": "^9.1.7",
     "jsdom": "^31.0.1",
     "oxfmt": "^0.80.0",
