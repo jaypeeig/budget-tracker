@@ -98,7 +98,7 @@ export function UserActions({ user }: { user: Pick<AdminUser, "id" | "name" | "s
           type="button"
           variant="outline"
           disabled={busy}
-          aria-label={`Set a new password for ${name}`}
+          aria-label={`Set password for ${name}`}
           aria-expanded={settingPassword}
           onClick={() => setSettingPassword((open) => !open)}
         >
