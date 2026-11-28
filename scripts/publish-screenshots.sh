@@ -23,6 +23,10 @@ else
   git -C "$tmp" rm -rfq .
 fi
 
+# The assets branch has no app, so Vercel would fail to build it ("No Next.js version detected").
+printf '{\n  "git": { "deploymentEnabled": false }\n}\n' >"$tmp/vercel.json"
+git -C "$tmp" add vercel.json
+
 mkdir -p "$tmp/$key"
 cp "${files[@]}" "$tmp/$key/"
 git -C "$tmp" add "$key"
