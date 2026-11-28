@@ -18,3 +18,5 @@ export type AccessDecision =
   | { allowed: false; redirectTo: "/login" | "/pending" };
 
 export type AdminDecision = { allowed: true } | { allowed: false; redirectTo: "/admin/login" };
+
+export const MIN_PASSWORD_LENGTH = 10;
