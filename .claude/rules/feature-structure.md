@@ -35,7 +35,19 @@ Dependencies point one way: `controller → service → repository`, and all thr
 3. Implement the service until the test passes.
 4. Add the repository, then the controller.
 5. Wire the controller from `src/app` (route handler or page). Files in `src/app` stay thin: they call the controller and nothing else.
-6. Run `pnpm verify` before pushing.
+6. Run `pnpm verify` before pushing. It includes the WCAG 2.2 AA check.
+
+## Features with UI (WCAG 2.2 AA)
+
+Every feature that renders UI must meet WCAG 2.2 AA. The basics, in full in `accessibility.md`:
+
+- Native elements first: `button` for actions, `a` for links, a `label` for every input, one `h1`, one `main`.
+- Text contrast 4.5:1, targets at least 24 by 24px, a visible keyboard focus, `alt` on images, a name on icon-only controls.
+- Build with the shadcn components in `src/components/ui`. Link-styled buttons use `cn(buttonVariants(...))` on a real `<a>`.
+- Query by role in tests (`getByRole`, `getByLabelText`). If a test can only find an element by test id, the markup is probably not accessible.
+- Add a page to `src/app` and `pnpm a11y` scans it automatically, at desktop and mobile sizes, light and dark.
+
+Enforced twice: oxlint runs every `jsx-a11y` rule as an error (`pnpm lint`), and `pnpm a11y` runs axe-core against the built app. Both run in the pre-push hook and the CI `check` job, so a violation blocks the PR. Automated checks find about a third of problems: test the keyboard path by hand before opening the PR.
 
 ## Conventions
 

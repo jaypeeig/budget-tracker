@@ -2,6 +2,12 @@
 
 Every page must meet WCAG 2.2 level AA. `pnpm a11y` (axe-core in Chromium) scans every static route in `src/app` at desktop and mobile sizes, in light and dark mode, against the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` rules. It fails the pre-push hook (`pnpm verify`) and the CI `check` job, so a violation blocks the PR.
 
+## Enforced by
+
+- `pnpm lint`: every `jsx-a11y` rule is an error (`.oxlintrc.json`), so missing `alt`, unlabeled controls, positive `tabindex`, click handlers on divs and the like fail while you write the code.
+- `pnpm a11y`: axe-core scan of the built app, described above.
+- Pre-push hook and the CI `check` job run both, on every PR and every push to `main`.
+
 ## Build to these
 
 - Use native elements: `button` for actions, `a` for navigation, `label` tied to every input. One `h1` per page, headings in order, one `main` landmark.
