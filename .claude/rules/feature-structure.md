@@ -43,6 +43,7 @@ Every feature that renders UI must meet WCAG 2.2 AA. The basics, in full in `acc
 
 - Native elements first: `button` for actions, `a` for links, a `label` for every input, one `h1`, one `main`.
 - Text contrast 4.5:1, targets at least 24 by 24px, a visible keyboard focus, `alt` on images, a name on icon-only controls.
+- Style with the design tokens and type rules in `design-system.md`.
 - Build with the shadcn components in `src/components/ui`. Link-styled buttons use `cn(buttonVariants(...))` on a real `<a>`.
 - Query by role in tests (`getByRole`, `getByLabelText`). If a test can only find an element by test id, the markup is probably not accessible.
 - Add a page to `src/app` and `pnpm a11y` scans it automatically, at desktop and mobile sizes, light and dark.
