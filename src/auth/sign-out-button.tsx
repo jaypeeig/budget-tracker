@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 
 import { authClient } from "./auth-client";
 
-export function SignOutButton() {
+export function SignOutButton({ redirectTo = "/login" }: { redirectTo?: string }) {
   const router = useRouter();
 
   async function signOut() {
     await authClient.signOut();
-    router.push("/login");
+    router.push(redirectTo);
     router.refresh();
   }
 
