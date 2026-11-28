@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Waiting for approval | Budget Tracke
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground p-6 text-sm">Loading</p>}>
+    <Suspense fallback={<p className="text-muted-foreground p-6 text-base">Loading</p>}>
       <WhenPending>
         <PendingNotice />
       </WhenPending>
