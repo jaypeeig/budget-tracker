@@ -16,3 +16,5 @@ export type AccessUser = {
 export type AccessDecision =
   | { allowed: true }
   | { allowed: false; redirectTo: "/login" | "/pending" };
+
+export type AdminDecision = { allowed: true } | { allowed: false; redirectTo: "/admin/login" };
