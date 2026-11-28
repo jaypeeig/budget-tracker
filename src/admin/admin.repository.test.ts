@@ -29,7 +29,7 @@ describe("admin repository", () => {
     auth = createAuth(db, {
       secret: "test-secret-test-secret-test-secret-0000",
       baseURL: "http://localhost:3000",
-      mailer: null,
+      email: null,
     });
     repository = createAdminRepository(db, async (password) =>
       (await auth.$context).password.hash(password),

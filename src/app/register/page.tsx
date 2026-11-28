@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AuthCard } from "@/auth/auth-card";
-import { isEmailEnabled } from "@/auth/auth.mailer";
 import { RegisterForm } from "@/auth/register-form";
+import { isEmailEnabled } from "@/email/email.config";
 
 export const metadata: Metadata = { title: "Create account | Budget Tracker" };
 

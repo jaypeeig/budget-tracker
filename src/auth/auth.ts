@@ -5,55 +5,36 @@ import { admin } from "better-auth/plugins";
 
 import { type Db, getDb } from "@/db/client";
 import * as schema from "@/db/schema";
+import { getEmailService } from "@/email/email.config";
+import type { EmailService } from "@/email/email.types";
 
-import { getMailer } from "./auth.mailer";
-import { MIN_PASSWORD_LENGTH, type Mailer } from "./auth.types";
+import { MIN_PASSWORD_LENGTH } from "./auth.types";
 
-/** `mailer: null` turns email off: no verification step, no emailed password reset. */
-export type AuthOptions = { secret: string; baseURL: string; mailer: Mailer | null };
+/** `email: null` turns email off: no verification step, no emailed password reset. */
+export type AuthOptions = { secret: string; baseURL: string; email: EmailService | null };
 
-function emailFeatures(mailer: Mailer | null) {
-  if (!mailer) return { emailAndPassword: {}, emailVerification: undefined };
+type Account = { user: { name: string; email: string }; url: string };
+
+function emailFeatures(email: EmailService | null) {
+  if (!email) return { emailAndPassword: {}, emailVerification: undefined };
   return {
     emailAndPassword: {
       requireEmailVerification: true,
-      sendResetPassword: async ({
-        user,
-        url,
-      }: {
-        user: { name: string; email: string };
-        url: string;
-      }) => {
-        await mailer.send({
-          to: user.email,
-          subject: "Reset your Budget Tracker password",
-          text: `Hi ${user.name},\n\nUse this link to choose a new password. It works for one hour:\n${url}\n\nIf you did not ask for this, ignore this email.`,
-        });
-      },
+      sendResetPassword: ({ user, url }: Account) =>
+        email.sendPasswordReset({ to: user.email, name: user.name, url }),
     },
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: false,
-      sendVerificationEmail: async ({
-        user,
-        url,
-      }: {
-        user: { name: string; email: string };
-        url: string;
-      }) => {
-        await mailer.send({
-          to: user.email,
-          subject: "Confirm your Budget Tracker email",
-          text: `Hi ${user.name},\n\nConfirm your email to finish registering:\n${url}\n\nAfter that, the admin approves your account before you can sign in.`,
-        });
-      },
+      sendVerificationEmail: ({ user, url }: Account) =>
+        email.sendVerification({ to: user.email, name: user.name, url }),
     },
   };
 }
 
-export function createAuth(db: Db, { secret, baseURL, mailer }: AuthOptions) {
-  const email = emailFeatures(mailer);
+export function createAuth(db: Db, { secret, baseURL, email: emailService }: AuthOptions) {
+  const email = emailFeatures(emailService);
   return betterAuth({
     secret,
     baseURL,
@@ -83,7 +64,7 @@ export function getAuth(): Auth {
   shared ??= createAuth(getDb(), {
     secret: process.env.BETTER_AUTH_SECRET ?? "",
     baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
-    mailer: getMailer(),
+    email: getEmailService(),
   });
   return shared;
 }

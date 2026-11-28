@@ -30,7 +30,7 @@ describe("promoteAdmin", () => {
       const auth = createAuth(db, {
         secret: "test-secret-test-secret-test-secret-0000",
         baseURL: "http://localhost:3000",
-        mailer: null,
+        email: null,
       });
       await auth.api.signUpEmail({
         body: { name: "Ada", email: EMAIL, password: "a-long-enough-password" },
