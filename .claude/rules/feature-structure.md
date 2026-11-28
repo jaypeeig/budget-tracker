@@ -17,7 +17,7 @@ src/<feature>/
   <feature>.service.test.ts   # unit tests for the service
 ```
 
-Example: `src/budget/budget.service.ts`.
+Example: `src/admin/admin.service.ts`.
 
 Skip a file the feature has no use for. `src/admin` has all five. `src/email` has a port, adapters, a config and a service but no controller. `src/auth` is mostly Better Auth plus forms and access rules. `src/errors`, `src/db`, `src/design`, `src/lib` and `src/components/ui` are shared infrastructure, not features.
 
