@@ -1,11 +1,21 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import Home from "./page";
 
 describe("Home page", () => {
-  it("renders a main landmark with a heading", () => {
-    render(<Home />);
-    expect(screen.getByRole("main")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  describe("Given the home page is rendered", () => {
+    beforeEach(() => {
+      render(<Home />);
+    });
+
+    describe("When the page loads", () => {
+      it("Then it shows a main landmark", () => {
+        expect(screen.getByRole("main")).toBeInTheDocument();
+      });
+
+      it("Then it shows a level 1 heading", () => {
+        expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+      });
+    });
   });
 });
