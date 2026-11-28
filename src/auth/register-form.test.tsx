@@ -20,12 +20,12 @@ async function fillAndSubmit() {
 describe("RegisterForm", () => {
   beforeEach(() => {
     signUpEmail.mockReset();
-    render(<RegisterForm />);
   });
 
   describe("Given the server rejects the registration", () => {
     beforeEach(() => {
       signUpEmail.mockResolvedValue({ error: { code: "FAILED" } });
+      render(<RegisterForm emailEnabled />);
     });
 
     describe("When the user submits the form", () => {
@@ -37,9 +37,27 @@ describe("RegisterForm", () => {
     });
   });
 
-  describe("Given the server accepts the registration", () => {
+  describe("Given email is off and the server accepts the registration", () => {
     beforeEach(() => {
       signUpEmail.mockResolvedValue({ error: null });
+      render(<RegisterForm emailEnabled={false} />);
+    });
+
+    describe("When the user submits the form", () => {
+      beforeEach(fillAndSubmit);
+
+      it("Then it says the admin approves the account, with no mention of email", async () => {
+        expect(
+          await screen.findByText(/admin approves it before you can sign in/i),
+        ).toBeInTheDocument();
+      });
+    });
+  });
+
+  describe("Given email is on and the server accepts the registration", () => {
+    beforeEach(() => {
+      signUpEmail.mockResolvedValue({ error: null });
+      render(<RegisterForm emailEnabled />);
     });
 
     describe("When the user submits the form", () => {

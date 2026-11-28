@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AuthCard } from "@/auth/auth-card";
+import { isEmailEnabled } from "@/auth/auth.mailer";
 import { ForgotPasswordForm } from "@/auth/forgot-password-form";
 
 export const metadata: Metadata = { title: "Reset password | Budget Tracker" };
@@ -10,14 +11,20 @@ export default function Page() {
   return (
     <AuthCard
       title="Reset your password"
-      description="Enter your email and we send you a link to choose a new password."
+      description="Lost your password? Here is how to get back in."
       footer={
         <Link href="/login" className="underline underline-offset-4">
           Back to sign in
         </Link>
       }
     >
-      <ForgotPasswordForm />
+      {isEmailEnabled() ? (
+        <ForgotPasswordForm />
+      ) : (
+        <p className="text-sm">
+          Reset by email is not available yet. Ask the admin to set a new password for you.
+        </p>
+      )}
     </AuthCard>
   );
 }
