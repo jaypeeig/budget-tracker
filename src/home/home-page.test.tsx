@@ -15,14 +15,14 @@ describe("HomePage", () => {
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(HERO.title);
       });
 
-      it("Then it links the primary action to the features section", () => {
+      it("Then it links the primary action to registration", () => {
         expect(screen.getByRole("link", { name: HERO.primaryAction.label })).toHaveAttribute(
           "href",
           HERO.primaryAction.href,
         );
       });
 
-      it("Then it links the secondary action to the repository", () => {
+      it("Then it links the secondary action to sign-in", () => {
         expect(screen.getByRole("link", { name: HERO.secondaryAction.label })).toHaveAttribute(
           "href",
           HERO.secondaryAction.href,

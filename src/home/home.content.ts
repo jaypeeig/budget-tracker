@@ -3,11 +3,8 @@ import type { HomeFeature } from "./home.types";
 export const HERO = {
   title: "Budget Tracker",
   tagline: "Know where your money goes. Set a budget, log what you spend, and stay on plan.",
-  primaryAction: { label: "Get started", href: "#features" },
-  secondaryAction: {
-    label: "View on GitHub",
-    href: "https://github.com/jaypeeig/budget-tracker",
-  },
+  primaryAction: { label: "Create account", href: "/register" },
+  secondaryAction: { label: "Sign in", href: "/login" },
 } as const;
 
 export const FEATURES: HomeFeature[] = [
