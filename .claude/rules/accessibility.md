@@ -5,7 +5,7 @@ Every page must meet WCAG 2.2 level AA. `pnpm a11y` (axe-core in Chromium) scans
 ## Enforced by
 
 - `pnpm lint`: every `jsx-a11y` rule is an error (`.oxlintrc.json`), so missing `alt`, unlabeled controls, positive `tabindex`, click handlers on divs and the like fail while you write the code.
-- `pnpm a11y`: axe-core scan of the built app, described above.
+- `pnpm a11y`: axe-core scan of the built app, described above. It also seeds a throwaway database and signs in as a pending user, an approved user and the admin, so `/pending`, `/app` and `/admin` are scanned as the people who see them. A visible label must be part of a control's accessible name (WCAG 2.5.3): `aria-label="Approve Pat"` on a button that says Approve.
 - Pre-push hook and the CI `check` job run both, on every PR and every push to `main`.
 
 ## Build to these
@@ -24,4 +24,4 @@ Every page must meet WCAG 2.2 level AA. `pnpm a11y` (axe-core in Chromium) scans
 
 Automated rules find about a third of WCAG problems. Review by hand: keyboard order and traps, meaningful `alt` text, error messages and instructions in forms, motion and timing, screen-reader announcements. Run the keyboard through any new interactive feature before opening the PR.
 
-A new route is picked up automatically. Dynamic routes (`[param]`) and routes behind login are not scanned yet: add a fixture URL to `scripts/check-a11y.mjs` when the first one exists.
+A new public route is picked up automatically. A new route behind sign-in needs a persona in `PERSONAS` in `scripts/check-a11y.mjs`. Dynamic routes (`[param]`) are not scanned yet.
