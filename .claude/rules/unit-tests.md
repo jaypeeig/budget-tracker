@@ -35,8 +35,9 @@ describe("parseEmail", () => {
 7. Use builders from `tests/builders/`, like `buildUser({ subscribed: false })`. Create the builder there if it is missing.
 8. One assertion per `it`. `expect(result).toEqual({ id, email })` on one object is still one assertion.
 9. No `if`, loops or try/catch in tests. No `.only` / `.skip`.
-10. Query like a user (`getByRole`, `getByText`). Assert behavior, not internals or error message text. Mock only what you don't own (network, time). Name magic values.
+10. Tests of server code (auth, database, mailers) start with `// @vitest-environment node`. The default jsdom environment breaks token signing.
+11. Query like a user (`getByRole`, `getByText`). Assert behavior, not internals or error message text. Mock only what you don't own (network, time). Name magic values.
 
 ## What enforces it
 
-`pnpm lint` (so the pre-push hook and CI too): oxlint vitest rules cover rules 8 and 9. `scripts/check-gwt.mjs` covers rule 2 and Given nesting. Rules 1, 3-7 and 10 are review conventions.
+`pnpm lint` (so the pre-push hook and CI too): oxlint vitest rules cover rules 8 and 9. `scripts/check-gwt.mjs` covers rule 2 and Given nesting. Rules 1, 3-7, 10 and 11 are review conventions.
