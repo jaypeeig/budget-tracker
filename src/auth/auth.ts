@@ -7,7 +7,7 @@ import { type Db, getDb } from "@/db/client";
 import * as schema from "@/db/schema";
 
 import { getMailer } from "./auth.mailer";
-import type { Mailer } from "./auth.types";
+import { MIN_PASSWORD_LENGTH, type Mailer } from "./auth.types";
 
 /** `mailer: null` turns email off: no verification step, no emailed password reset. */
 export type AuthOptions = { secret: string; baseURL: string; mailer: Mailer | null };
@@ -58,7 +58,11 @@ export function createAuth(db: Db, { secret, baseURL, mailer }: AuthOptions) {
     secret,
     baseURL,
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
-    emailAndPassword: { enabled: true, minPasswordLength: 10, ...email.emailAndPassword },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      ...email.emailAndPassword,
+    },
     emailVerification: email.emailVerification,
     user: {
       additionalFields: {
