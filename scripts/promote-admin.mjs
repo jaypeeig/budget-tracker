@@ -6,6 +6,8 @@ import { pathToFileURL } from "node:url";
 // (see vercel-build) because the database credentials only exist in Vercel.
 import { createClient } from "@libsql/client";
 
+import { databaseConfig } from "./database-config.mjs";
+
 /**
  * @param {import("@libsql/client").Client} client
  * @param {string} email
@@ -25,10 +27,7 @@ async function main() {
     console.log("ADMIN_EMAIL is not set; skipping admin promotion");
     return;
   }
-  const client = createClient({
-    url: process.env.TURSO_DATABASE_URL ?? "file:.data/dev.db",
-    authToken: process.env.TURSO_AUTH_TOKEN,
-  });
+  const client = createClient(databaseConfig());
   try {
     const found = await promoteAdmin(client, email);
     console.log(
