@@ -22,17 +22,36 @@ describe("RegisterForm", () => {
     signUpEmail.mockReset();
   });
 
-  describe("Given the server rejects the registration", () => {
+  describe("Given the email is already registered", () => {
     beforeEach(() => {
-      signUpEmail.mockResolvedValue({ error: { code: "FAILED" } });
+      signUpEmail.mockResolvedValue({ error: { code: "USER_ALREADY_EXISTS", status: 422 } });
       render(<RegisterForm emailEnabled />);
     });
 
     describe("When the user submits the form", () => {
       beforeEach(fillAndSubmit);
 
-      it("Then it shows an error", async () => {
-        expect(await screen.findByText(/could not create the account/i)).toBeInTheDocument();
+      it("Then it says the email is already registered", async () => {
+        expect(await screen.findByText(/that email is already registered/i)).toBeInTheDocument();
+      });
+
+      it("Then it shows the error code to quote", async () => {
+        expect(await screen.findByText("USER_ALREADY_EXISTS")).toBeInTheDocument();
+      });
+    });
+  });
+
+  describe("Given the server fails with an error of its own", () => {
+    beforeEach(() => {
+      signUpEmail.mockResolvedValue({ error: { status: 500 } });
+      render(<RegisterForm emailEnabled />);
+    });
+
+    describe("When the user submits the form", () => {
+      beforeEach(fillAndSubmit);
+
+      it("Then it says the problem is on our side and shows the HTTP code", async () => {
+        expect(await screen.findByText("HTTP_500")).toBeInTheDocument();
       });
     });
   });
