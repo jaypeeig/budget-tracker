@@ -4,6 +4,7 @@ export type ErrorCode =
   | "USER_NOT_FOUND"
   | "ADMIN_PROTECTED"
   | "PASSWORD_TOO_SHORT"
+  | "EMAIL_SEND_FAILED"
   | "UNEXPECTED_ERROR";
 
 type AppErrorOptions = {
@@ -76,6 +77,15 @@ export class PasswordTooShortError extends AppError {
         details: { minimum, actual },
       },
     );
+  }
+}
+
+export class EmailSendFailedError extends AppError {
+  constructor(provider: string, reason: string) {
+    super("EMAIL_SEND_FAILED", 502, `Could not send the email through ${provider}: ${reason}`, {
+      hint: "Check the email settings in Vercel and the provider's dashboard.",
+      details: { provider },
+    });
   }
 }
 
