@@ -1,13 +1,20 @@
-import { spawn } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
 
-// WCAG 2.2 AA check with axe-core. Starts `next start` on a free port (run `pnpm build` first),
-// scans every static route in src/app at desktop and mobile sizes, in light and dark mode.
-// Usage: node scripts/check-a11y.mjs [--base http://localhost:3000]   (--base skips starting a server)
+// WCAG 2.2 AA check with axe-core. Starts `next start` on a free port (run `pnpm build` first)
+// against a throwaway database, then scans at desktop and mobile sizes in light and dark mode:
+//   - every public route in src/app, plus a path that does not exist (it must answer 404)
+//   - the pages behind sign-in, as the person who sees them: /pending (a pending user), /app (an
+//     approved user) and /admin (the admin, with a table of users in every state)
+// Usage: node scripts/check-a11y.mjs [--base http://localhost:3000]
+//   --base scans an already running server and skips the signed-in pages (no database to seed).
 import { AxeBuilder } from "@axe-core/playwright";
+import { createClient } from "@libsql/client";
+import { hashPassword } from "better-auth/crypto";
 import { chromium } from "playwright";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -16,6 +23,18 @@ const VIEWPORTS = {
   mobile: { width: 390, height: 844 },
 };
 const SCHEMES = ["light", "dark"];
+
+const PASSWORD = "a11y-check-password-123";
+const DB_FILE = ".data/a11y.db";
+/** Routes that need a session. They are scanned per persona, not as a signed-out visitor. */
+const PERSONAS = [
+  { key: "pending user", email: "pending@a11y.test", route: "/pending" },
+  { key: "approved user", email: "approved@a11y.test", route: "/app" },
+  { key: "admin", email: "admin@a11y.test", route: "/admin" },
+];
+const GATED = new Set(PERSONAS.map((p) => p.route));
+// A path that exists nowhere, to scan the not-found page too. It must answer 404.
+const NOT_FOUND_ROUTE = "/this-page-does-not-exist";
 
 const { values } = parseArgs({ options: { base: { type: "string" } } });
 
@@ -59,50 +78,139 @@ async function waitFor(url, server) {
   throw new Error(`${url} did not become ready`);
 }
 
+/** Environment for the server we start: its own database, no email, never the real credentials. */
+function serverEnv(base) {
+  const env = { ...process.env };
+  for (const name of [
+    "TURSO_DATABASE_URL",
+    "TURSO_AUTH_TOKEN",
+    "DATABASE_AUTH_TOKEN",
+    "BREVO_API_KEY",
+    "EMAIL_FROM",
+    "ADMIN_EMAIL",
+  ]) {
+    delete env[name];
+  }
+  return {
+    ...env,
+    DATABASE_URL: `file:${DB_FILE}`,
+    BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+    BETTER_AUTH_URL: base,
+  };
+}
+
+async function seedDatabase(env) {
+  execFileSync(process.execPath, ["scripts/db-migrate.mjs"], { env, stdio: "ignore" });
+  const client = createClient({ url: env.DATABASE_URL });
+  const hash = await hashPassword(PASSWORD);
+  const now = Date.now();
+  // id, name, email, role, status, banned
+  const users = [
+    ["u-admin", "Jaypee Admin", "admin@a11y.test", "admin", "approved", 0],
+    ["u-approved", "Ada Approved", "approved@a11y.test", null, "approved", 0],
+    ["u-pending", "Pat Pending", "pending@a11y.test", null, "pending", 0],
+    ["u-pending-2", "Pia Pending", "pia@a11y.test", null, "pending", 0],
+    ["u-disabled", "Dee Disabled", "dee@a11y.test", null, "approved", 1],
+  ];
+  for (const [id, name, email, role, status, banned] of users) {
+    await client.execute({
+      sql: "INSERT INTO user (id, name, email, email_verified, created_at, updated_at, role, banned, status) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)",
+      args: [id, name, email, now, now, role, banned, status],
+    });
+    await client.execute({
+      sql: "INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at) VALUES (?, ?, 'credential', ?, ?, ?, ?)",
+      args: [`account-${id}`, id, id, hash, now, now],
+    });
+  }
+  client.close();
+}
+
 let server;
 let base = values.base;
+let env;
 if (!base) {
   const port = await freePort();
   base = `http://localhost:${port}`;
+  env = serverEnv(base);
+  mkdirSync(".data", { recursive: true });
+  rmSync(DB_FILE, { force: true });
+  await seedDatabase(env);
   server = spawn(
     process.execPath,
     ["node_modules/next/dist/bin/next", "start", "-p", String(port)],
     {
       stdio: "ignore",
+      env,
     },
   );
 }
 
-// A path that exists nowhere, to scan the not-found page too. It must answer 404.
-const NOT_FOUND_ROUTE = "/this-page-does-not-exist";
-const paths = [...routes(), NOT_FOUND_ROUTE];
+const publicPaths = [...routes().filter((route) => !GATED.has(route)), NOT_FOUND_ROUTE];
 const failures = [];
 let scans = 0;
 const browser = await chromium.launch();
 
+async function scan(page, label, size, colorScheme) {
+  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  scans++;
+  for (const v of violations) failures.push({ route: label, size, colorScheme, ...v });
+}
+
+async function signedInState(email) {
+  const context = await browser.newContext();
+  const response = await context.request.post(new URL("/api/auth/sign-in/email", base).href, {
+    data: { email, password: PASSWORD },
+    headers: { origin: base },
+  });
+  if (!response.ok()) throw new Error(`Could not sign in as ${email}: HTTP ${response.status()}`);
+  const state = await context.storageState();
+  await context.close();
+  return state;
+}
+
 try {
   await waitFor(base, server);
+  const states = server ? await Promise.all(PERSONAS.map((p) => signedInState(p.email))) : [];
+
   for (const colorScheme of SCHEMES) {
     for (const [size, viewport] of Object.entries(VIEWPORTS)) {
-      const context = await browser.newContext({ viewport, colorScheme });
-      for (const route of paths) {
-        const page = await context.newPage();
+      const visitor = await browser.newContext({ viewport, colorScheme });
+      for (const route of publicPaths) {
+        const page = await visitor.newPage();
         const response = await page.goto(new URL(route, base).href, { waitUntil: "networkidle" });
         const expected = route === NOT_FOUND_ROUTE ? 404 : 200;
         if (response?.status() !== expected) {
           throw new Error(`${route} responded ${response?.status()}, expected ${expected}`);
         }
-        const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-        scans++;
-        for (const v of violations) failures.push({ route, size, colorScheme, ...v });
+        await scan(page, route, size, colorScheme);
         await page.close();
       }
-      await context.close();
+      await visitor.close();
+
+      for (const [index, persona] of PERSONAS.entries()) {
+        if (!states[index]) continue;
+        const context = await browser.newContext({
+          viewport,
+          colorScheme,
+          storageState: states[index],
+        });
+        const page = await context.newPage();
+        await page.goto(new URL(persona.route, base).href, { waitUntil: "networkidle" });
+        const landed = new URL(page.url()).pathname;
+        if (landed !== persona.route) {
+          throw new Error(`${persona.key} was sent from ${persona.route} to ${landed}`);
+        }
+        await scan(page, `${persona.route} (${persona.key})`, size, colorScheme);
+        await context.close();
+      }
     }
   }
 } finally {
   await browser.close();
   server?.kill();
+  if (server)
+    for (const suffix of ["", "-journal", "-wal", "-shm"])
+      rmSync(`${DB_FILE}${suffix}`, { force: true });
 }
 
 if (failures.length) {
@@ -114,6 +222,7 @@ if (failures.length) {
   }
   process.exit(1);
 }
+const scanned = [...publicPaths, ...(server ? PERSONAS.map((p) => `${p.route} as ${p.key}`) : [])];
 console.log(
-  `WCAG 2.2 AA check passed: ${paths.join(", ")} (${scans} scans: desktop+mobile, light+dark)`,
+  `WCAG 2.2 AA check passed: ${scanned.join(", ")} (${scans} scans: desktop+mobile, light+dark)`,
 );
