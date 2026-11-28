@@ -57,3 +57,6 @@ CLAUDE.local.md
 
 # pr screenshots (published by scripts/publish-screenshots.sh)
 .pr-screenshots/
+
+# local database
+.data/
