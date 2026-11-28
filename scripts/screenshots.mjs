@@ -1,4 +1,4 @@
-// Usage: node scripts/screenshots.mjs --base http://localhost:3123 [--out .pr-screenshots] /=home /login=login
+// Usage: node scripts/screenshots.mjs --base http://localhost:3123 [--out .pr-screenshots] [--status 200] /=home /login=login
 // Captures a desktop and a mobile screenshot per route into --out as <name>-desktop.png / <name>-mobile.png.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -7,7 +7,11 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 
 const { values, positionals } = parseArgs({
-  options: { base: { type: "string" }, out: { type: "string", default: ".pr-screenshots" } },
+  options: {
+    base: { type: "string" },
+    out: { type: "string", default: ".pr-screenshots" },
+    status: { type: "string", default: "200" }, // use 404 to capture a not-found page
+  },
   allowPositionals: true,
 });
 
@@ -40,7 +44,9 @@ try {
       const response = await page.goto(new URL(route, values.base).href, {
         waitUntil: "networkidle",
       });
-      if (!response?.ok()) throw new Error(`${route} responded ${response?.status()}`);
+      if (response?.status() !== Number(values.status)) {
+        throw new Error(`${route} responded ${response?.status()}, expected ${values.status}`);
+      }
       const file = join(values.out, `${name}-${label}.png`);
       await page.screenshot({ path: file, fullPage: true });
       console.log(file);
