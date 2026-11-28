@@ -108,7 +108,7 @@ describe("UserActions", () => {
       fetchMock.mockResolvedValue(jsonResponse(200, { ok: true }));
       render(<UserActions user={PAT} />);
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Set a new password for Pat" }));
+      await user.click(screen.getByRole("button", { name: "Set password for Pat" }));
       await user.type(screen.getByLabelText("New password for Pat"), "a-brand-new-password");
     });
 
