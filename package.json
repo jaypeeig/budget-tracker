@@ -11,7 +11,9 @@
     "format:check": "oxfmt --check",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepare": "husky",
+    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -27,6 +29,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
+    "husky": "^9.1.7",
     "jsdom": "^31.0.1",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",

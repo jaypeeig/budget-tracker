@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Blocks the push if lint, format, types, tests or build fail.
+pnpm verify
