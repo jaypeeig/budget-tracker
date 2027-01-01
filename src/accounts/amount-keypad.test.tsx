@@ -75,7 +75,7 @@ describe("AmountKeypad", () => {
           "9",
           ".",
           "0",
-          "Del",
+          "Delete",
           "Clear",
         ]);
       });
@@ -135,7 +135,7 @@ describe("AmountKeypad", () => {
       render(<Harness start="1500.5" />);
     });
 
-    describe("When Del is pressed", () => {
+    describe("When Delete is pressed", () => {
       it("Then the last digit goes", async () => {
         await press("Delete last digit");
 
