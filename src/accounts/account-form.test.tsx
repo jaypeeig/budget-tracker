@@ -13,13 +13,27 @@ function jsonResponse(status: number, body: unknown) {
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
 }
 
+const KEY_NAMES: Record<string, string> = { ".": "Decimal point" };
+
+/** Clears the amount, then presses each character on the on-screen keypad. */
+async function typeAmountOnKeypad(amount: string) {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Clear amount" }));
+  await [...amount].reduce(
+    (previous, character) =>
+      previous.then(() =>
+        user.click(screen.getByRole("button", { name: KEY_NAMES[character] ?? character })),
+      ),
+    Promise.resolve(),
+  );
+}
+
 async function fillNewAccountAndSubmit() {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText("Account name"), "My GCash");
   await user.type(screen.getByLabelText(/Account number/), "0917 123 4567");
   await user.click(screen.getByRole("radio", { name: "GCash" }));
-  await user.clear(screen.getByLabelText(/Starting balance/));
-  await user.type(screen.getByLabelText(/Starting balance/), "250.50");
+  await typeAmountOnKeypad("250.50");
   await user.click(screen.getByRole("button", { name: "Add account" }));
 }
 
@@ -89,8 +103,15 @@ describe("AccountForm", () => {
         expect(screen.getByText("Choose a template")).toBeInTheDocument();
       });
 
-      it("Then the starting balance starts at 0 and the card shows it", () => {
-        expect(screen.getByLabelText(/Starting balance/)).toHaveValue("0");
+      it("Then the starting balance starts at ₱0", () => {
+        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveValue("₱0");
+      });
+
+      it("Then the balance is set with a keypad, not the phone keyboard", () => {
+        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveAttribute(
+          "inputmode",
+          "none",
+        );
       });
 
       it("Then the balance label says PHP", () => {
@@ -123,23 +144,19 @@ describe("AccountForm", () => {
       });
     });
 
-    describe("When the person types a balance", () => {
+    describe("When the person keys in 1500.5 on the keypad", () => {
       it("Then the card shows it as pesos", async () => {
-        const user = userEvent.setup();
-        await user.clear(screen.getByLabelText(/Starting balance/));
-        await user.type(screen.getByLabelText(/Starting balance/), "1500.5");
+        await typeAmountOnKeypad("1500.5");
 
         expect(screen.getByText("₱1,500.50")).toBeInTheDocument();
       });
     });
 
-    describe("When the balance is not an amount yet", () => {
-      it("Then the card shows a dash", async () => {
-        const user = userEvent.setup();
-        await user.clear(screen.getByLabelText(/Starting balance/));
-        await user.type(screen.getByLabelText(/Starting balance/), "abc");
+    describe("When the person has only typed 12 and the decimal point", () => {
+      it("Then the card shows ₱12.00", async () => {
+        await typeAmountOnKeypad("12.");
 
-        expect(screen.getByText("—")).toBeInTheDocument();
+        expect(screen.getByText("₱12.00")).toBeInTheDocument();
       });
     });
 
@@ -270,7 +287,7 @@ describe("AccountForm", () => {
       });
 
       it("Then the balance is filled in as pesos and centavos", () => {
-        expect(screen.getByLabelText(/Starting balance/)).toHaveValue("1500.50");
+        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveValue("₱1,500.50");
       });
 
       it("Then Credit is the chosen type", () => {
@@ -294,6 +311,31 @@ describe("AccountForm", () => {
           "/api/accounts/a1",
           expect.objectContaining({ method: "PUT" }),
         );
+      });
+    });
+  });
+
+  describe("Given the edit form for an account with exactly 1500 pesos", () => {
+    beforeEach(() => {
+      render(
+        <AccountForm
+          account={buildAccount({ id: "a2", startingBalanceMinor: 150_000 })}
+          onDone={vi.fn<() => void>()}
+        />,
+      );
+    });
+
+    describe("When it is first shown", () => {
+      it("Then the amount shows without .00, so more digits can be keyed in", () => {
+        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveValue("₱1,500");
+      });
+    });
+
+    describe("When a 5 is pressed on the keypad", () => {
+      it("Then it becomes ₱15,005", async () => {
+        await userEvent.setup().click(screen.getByRole("button", { name: "5" }));
+
+        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveValue("₱15,005");
       });
     });
   });
