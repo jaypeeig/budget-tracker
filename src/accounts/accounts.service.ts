@@ -1,5 +1,7 @@
 import {
   AccountNameRequiredError,
+  AccountNumberInvalidError,
+  AccountTemplateInvalidError,
   AccountNameTakenError,
   AccountNameTooLongError,
   AccountNotFoundError,
@@ -8,19 +10,43 @@ import {
 } from "@/errors/app-error";
 
 import {
+  ACCOUNT_TEMPLATES,
+  ACCOUNT_TEMPLATE_LABELS,
   ACCOUNT_TYPES,
   DEFAULT_CURRENCY,
+  MAX_ACCOUNT_NUMBER_LENGTH,
   MAX_NAME_LENGTH,
   MAX_STARTING_BALANCE_MINOR,
   type Account,
   type AccountFields,
   type AccountInput,
   type AccountRepository,
+  type AccountTemplate,
   type AccountType,
+  templatesFor,
 } from "./accounts.types";
 
 function isAccountType(value: string): value is AccountType {
   return (ACCOUNT_TYPES as readonly string[]).includes(value);
+}
+
+function isAccountTemplate(value: string): value is AccountTemplate {
+  return (ACCOUNT_TEMPLATES as readonly string[]).includes(value);
+}
+
+/** Blank means none. Otherwise digits, spaces and hyphens, so it stays a reference and not free text. */
+function cleanAccountNumber(input: string): string | null {
+  const number = input.trim();
+  if (number === "") return null;
+  if (number.length > MAX_ACCOUNT_NUMBER_LENGTH) {
+    throw new AccountNumberInvalidError(
+      `it is longer than ${MAX_ACCOUNT_NUMBER_LENGTH} characters`,
+    );
+  }
+  if (!/^[0-9][0-9 -]*$/.test(number)) {
+    throw new AccountNumberInvalidError("it can only have digits, spaces and hyphens");
+  }
+  return number;
 }
 
 function sameName(a: string, b: string): boolean {
@@ -34,6 +60,18 @@ function validate(input: AccountInput): AccountFields {
   if (name.length > MAX_NAME_LENGTH)
     throw new AccountNameTooLongError(MAX_NAME_LENGTH, name.length);
   if (!isAccountType(input.type)) throw new AccountTypeInvalidError(input.type, ACCOUNT_TYPES);
+  const allowed = templatesFor(input.type);
+  if (!isAccountTemplate(input.template)) {
+    throw new AccountTemplateInvalidError(input.template, allowed);
+  }
+  if (!allowed.includes(input.template)) {
+    throw new AccountTemplateInvalidError(
+      input.template,
+      allowed,
+      `${ACCOUNT_TEMPLATE_LABELS[input.template]} is only for debit accounts, because money you owe cannot be cash on hand.`,
+    );
+  }
+  const accountNumber = cleanAccountNumber(input.accountNumber);
 
   const balance = input.startingBalanceMinor;
   if (!Number.isInteger(balance)) {
@@ -43,7 +81,14 @@ function validate(input: AccountInput): AccountFields {
   if (balance > MAX_STARTING_BALANCE_MINOR) {
     throw new StartingBalanceInvalidError("it is larger than 999,999,999,999.99");
   }
-  return { name, type: input.type, currency: DEFAULT_CURRENCY, startingBalanceMinor: balance };
+  return {
+    name,
+    type: input.type,
+    template: input.template,
+    accountNumber,
+    currency: DEFAULT_CURRENCY,
+    startingBalanceMinor: balance,
+  };
 }
 
 export function createAccountsService(repository: AccountRepository) {
