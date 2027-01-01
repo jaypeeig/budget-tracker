@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
@@ -109,3 +109,33 @@ export const accountRelations = relations(account, ({ one }) => ({
     references: [user.id],
   }),
 }));
+
+/** A place the person keeps money: a bank account, an e-wallet or cash. */
+export const financialAccount = sqliteTable(
+  "financial_account",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** "bank", "e-wallet" or "cash" */
+    type: text("type").notNull(),
+    /** ISO 4217 code. Only PHP for now. */
+    currency: text("currency").notNull().default("PHP"),
+    /** Centavos: money is an integer in minor units, never a float. */
+    startingBalanceMinor: integer("starting_balance_minor").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("financial_account_user_idx").on(table.userId),
+    // One name per user, ignoring case. The service checks first; this is the safety net.
+    uniqueIndex("financial_account_user_name_idx").on(table.userId, sql`lower(${table.name})`),
+  ],
+);
