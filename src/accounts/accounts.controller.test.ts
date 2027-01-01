@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { buildAccount, buildAccountsRepository } from "../../tests/builders/build-accounts-repository";
+import {
+  buildAccount,
+  buildAccountsRepository,
+} from "../../tests/builders/build-accounts-repository";
 import { createAccountsController, parseAmountToMinor } from "./accounts.controller";
 import { createAccountsService } from "./accounts.service";
 
@@ -63,7 +66,10 @@ describe("accounts controller", () => {
           body: { ...VALID_BODY, name: 42 },
         });
 
-        expect(response).toMatchObject({ status: 400, body: { error: { code: "INVALID_REQUEST" } } });
+        expect(response).toMatchObject({
+          status: 400,
+          body: { error: { code: "INVALID_REQUEST" } },
+        });
       });
     });
 
@@ -114,7 +120,10 @@ describe("accounts controller", () => {
 
         expect(response).toMatchObject({
           status: 201,
-          body: { ok: true, account: { name: "GCash", currency: "PHP", startingBalanceMinor: 25_050 } },
+          body: {
+            ok: true,
+            account: { name: "GCash", currency: "PHP", startingBalanceMinor: 25_050 },
+          },
         });
       });
     });
@@ -140,7 +149,10 @@ describe("accounts controller", () => {
           [APPROVED.id]: [buildAccount({ id: "a1", name: "Old" })],
         }).update({ actor: APPROVED, id: "a1", body: VALID_BODY });
 
-        expect(response).toMatchObject({ status: 200, body: { account: { id: "a1", name: "GCash" } } });
+        expect(response).toMatchObject({
+          status: 200,
+          body: { account: { id: "a1", name: "GCash" } },
+        });
       });
     });
 

@@ -77,12 +77,12 @@ An admin is an ordinary account with the `admin` role. Disabling someone blocks 
 
 Signed-in, approved users (and admins) only, and each person sees only their own accounts. Errors come back as `{ error: { code, message, hint } }`.
 
-| Request                   | Does                                                          |
-| ------------------------- | ------------------------------------------------------------- |
-| `GET /api/accounts`       | Lists your accounts                                           |
-| `POST /api/accounts`      | Adds one: `{ name, type, startingBalance }` (pesos as text)   |
-| `PUT /api/accounts/:id`   | Replaces an account's name, type and starting balance         |
-| `DELETE /api/accounts/:id`| Deletes an account. Revisit when transactions exist           |
+| Request                    | Does                                                        |
+| -------------------------- | ----------------------------------------------------------- |
+| `GET /api/accounts`        | Lists your accounts                                         |
+| `POST /api/accounts`       | Adds one: `{ name, type, startingBalance }` (pesos as text) |
+| `PUT /api/accounts/:id`    | Replaces an account's name, type and starting balance       |
+| `DELETE /api/accounts/:id` | Deletes an account. Revisit when transactions exist         |
 
 ## Project layout
 

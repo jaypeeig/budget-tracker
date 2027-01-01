@@ -31,7 +31,8 @@ function sameName(a: string, b: string): boolean {
 function validate(input: AccountInput): AccountFields {
   const name = input.name.trim();
   if (name.length === 0) throw new AccountNameRequiredError();
-  if (name.length > MAX_NAME_LENGTH) throw new AccountNameTooLongError(MAX_NAME_LENGTH, name.length);
+  if (name.length > MAX_NAME_LENGTH)
+    throw new AccountNameTooLongError(MAX_NAME_LENGTH, name.length);
   if (!isAccountType(input.type)) throw new AccountTypeInvalidError(input.type, ACCOUNT_TYPES);
 
   const balance = input.startingBalanceMinor;

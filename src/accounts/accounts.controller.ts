@@ -13,7 +13,11 @@ import type { Account, AccountActor, AccountInput } from "./accounts.types";
 
 export type AccountsResponse = {
   status: number;
-  body: { ok: true; account: Account } | { ok: true; accounts: Account[] } | { ok: true } | ErrorBody;
+  body:
+    | { ok: true; account: Account }
+    | { ok: true; accounts: Account[] }
+    | { ok: true }
+    | ErrorBody;
 };
 
 const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;

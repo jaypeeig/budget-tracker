@@ -6,9 +6,7 @@ import { buildAccount } from "../../tests/builders/build-accounts-repository";
 import { AccountItem } from "./account-item";
 
 const refresh = vi.hoisted(() => vi.fn<() => void>());
-const fetchMock = vi.hoisted(() =>
-  vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(),
-);
+const fetchMock = vi.hoisted(() => vi.fn<(url: string, init?: RequestInit) => Promise<Response>>());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 const ACCOUNT = buildAccount({
@@ -120,7 +118,11 @@ describe("AccountItem", () => {
         fetchMock.mockResolvedValue(
           new Response(
             JSON.stringify({
-              error: { code: "ACCOUNT_NOT_FOUND", message: "You have no such account.", hint: "Reload." },
+              error: {
+                code: "ACCOUNT_NOT_FOUND",
+                message: "You have no such account.",
+                hint: "Reload.",
+              },
             }),
             { status: 404 },
           ),

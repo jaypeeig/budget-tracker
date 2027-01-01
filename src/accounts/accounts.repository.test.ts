@@ -126,7 +126,9 @@ describe("accounts repository", () => {
       it("Then the database refuses it", async () => {
         await repository.create(ADA, GCASH);
 
-        await expect(repository.create(ADA, { ...GCASH, name: "gcash" })).rejects.toThrow(/Failed query/);
+        await expect(repository.create(ADA, { ...GCASH, name: "gcash" })).rejects.toThrow(
+          /Failed query/,
+        );
       });
     });
   });
