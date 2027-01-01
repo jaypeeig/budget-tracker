@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { FormMessages } from "@/auth/form-messages";
 import { Button } from "@/components/ui/button";
 
+import { AccountCard } from "./account-card";
 import { AccountForm } from "./account-form";
 import { callAccountsApi } from "./accounts-api";
-import { ACCOUNT_TYPE_LABELS, type Account } from "./accounts.types";
+import { ACCOUNT_TYPE_DESCRIPTIONS, ACCOUNT_TYPE_LABELS, type Account } from "./accounts.types";
 import { formatMoney } from "./money";
 
 type Mode = "view" | "edit" | "confirm-delete";
@@ -61,39 +62,39 @@ export function AccountItem({ account }: { account: Account }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div>
-          <h2 className="text-xl font-semibold">{account.name}</h2>
-          <p className="text-muted-foreground">
-            <span className="bg-secondary text-secondary-foreground mr-2 inline-block rounded-md px-2 py-0.5 font-semibold">
-              {ACCOUNT_TYPE_LABELS[account.type]}
-            </span>
-            Starting balance {formatMoney(account.startingBalanceMinor, account.currency)}
-          </p>
+      <AccountCard
+        variant="heading"
+        template={account.template}
+        name={account.name}
+        accountNumber={account.accountNumber}
+        type={account.type}
+        balance={formatMoney(account.startingBalanceMinor, account.currency)}
+      />
+      <p className="text-muted-foreground">
+        {ACCOUNT_TYPE_LABELS[account.type]} account ({ACCOUNT_TYPE_DESCRIPTIONS[account.type]})
+      </p>
+      {mode === "view" ? (
+        <div className="flex gap-2">
+          <Button
+            ref={editButton}
+            type="button"
+            variant="outline"
+            aria-label={`Edit ${account.name}`}
+            onClick={() => setMode("edit")}
+          >
+            Edit
+          </Button>
+          <Button
+            ref={deleteButton}
+            type="button"
+            variant="outline"
+            aria-label={`Delete ${account.name}`}
+            onClick={() => setMode("confirm-delete")}
+          >
+            Delete
+          </Button>
         </div>
-        {mode === "view" ? (
-          <div className="flex gap-2">
-            <Button
-              ref={editButton}
-              type="button"
-              variant="outline"
-              aria-label={`Edit ${account.name}`}
-              onClick={() => setMode("edit")}
-            >
-              Edit
-            </Button>
-            <Button
-              ref={deleteButton}
-              type="button"
-              variant="outline"
-              aria-label={`Delete ${account.name}`}
-              onClick={() => setMode("confirm-delete")}
-            >
-              Delete
-            </Button>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
 
       {mode === "confirm-delete" ? (
         <div className="flex flex-col gap-3">

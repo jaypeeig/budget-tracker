@@ -12,7 +12,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 const ACCOUNT = buildAccount({
   id: "a1",
   name: "GCash",
-  type: "e-wallet",
+  type: "debit",
+  template: "gcash",
+  accountNumber: "0917 123 4567",
   startingBalanceMinor: 25_050,
 });
 
@@ -24,14 +26,22 @@ describe("AccountItem", () => {
     render(<AccountItem account={ACCOUNT} />);
   });
 
-  describe("Given an e-wallet called GCash with 250.50 pesos", () => {
+  describe("Given a GCash debit account with 250.50 pesos", () => {
     describe("When it is shown", () => {
       it("Then it names the account", () => {
         expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("GCash");
       });
 
-      it("Then it shows the type and the starting balance", () => {
-        expect(screen.getByText(/Starting balance ₱250\.50/)).toHaveTextContent("E-wallet");
+      it("Then it says the type in words", () => {
+        expect(screen.getByText("Debit account (Cash on hand)")).toBeInTheDocument();
+      });
+
+      it("Then the card shows the balance", () => {
+        expect(screen.getByText("₱250.50")).toBeInTheDocument();
+      });
+
+      it("Then the card shows the account number", () => {
+        expect(screen.getByText("0917 123 4567")).toBeInTheDocument();
       });
     });
   });
