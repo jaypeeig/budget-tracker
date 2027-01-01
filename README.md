@@ -150,6 +150,8 @@ Things that have bitten before:
 
 ## Working on it
 
+What was done and what comes next is in [docs/diary.md](docs/diary.md).
+
 Every change goes through a branch and a pull request, merged with a rebase so the small commits stay. Commits are small and focused, in conventional style. A pull request description has three sections: Summary, Breaking changes, Screenshots.
 
 ### Claude Code agents and rules
