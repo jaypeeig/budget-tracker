@@ -3,7 +3,13 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { financialAccount } from "@/db/schema";
 
-import type { Account, AccountFields, AccountRepository, AccountType } from "./accounts.types";
+import type {
+  Account,
+  AccountFields,
+  AccountRepository,
+  AccountTemplate,
+  AccountType,
+} from "./accounts.types";
 
 type Row = typeof financialAccount.$inferSelect;
 
@@ -12,6 +18,8 @@ function toAccount(row: Row): Account {
     id: row.id,
     name: row.name,
     type: row.type as AccountType,
+    template: row.template as AccountTemplate,
+    accountNumber: row.accountNumber,
     currency: row.currency,
     startingBalanceMinor: row.startingBalanceMinor,
     createdAt: row.createdAt.toISOString(),

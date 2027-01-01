@@ -119,8 +119,12 @@ export const financialAccount = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    /** "bank", "e-wallet" or "cash" */
+    /** "debit" (money you hold) or "credit" (money you owe) */
     type: text("type").notNull(),
+    /** Where it is kept: "on-hand", "gcash", "maya", "gotyme", "bpi", "unionbank", "bdo", "maribank" */
+    template: text("template").notNull(),
+    /** Optional, for the person's own reference. */
+    accountNumber: text("account_number"),
     /** ISO 4217 code. Only PHP for now. */
     currency: text("currency").notNull().default("PHP"),
     /** Centavos: money is an integer in minor units, never a float. */
