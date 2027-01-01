@@ -23,6 +23,8 @@ import {
   type AccountTemplate,
   type AccountType,
 } from "./accounts.types";
+import { toAmountText } from "./amount-entry";
+import { AmountKeypad } from "./amount-keypad";
 import { formatMoney, minorToInput, parseAmountToMinor } from "./money";
 
 type AccountFormProps = {
@@ -37,7 +39,7 @@ type AccountFormProps = {
 /** What the card shows for the typed balance. Anything that is not an amount yet shows a dash. */
 function previewBalance(text: string): string {
   try {
-    return formatMoney(parseAmountToMinor(text), DEFAULT_CURRENCY);
+    return formatMoney(parseAmountToMinor(toAmountText(text)), DEFAULT_CURRENCY);
   } catch {
     return "—";
   }
@@ -51,8 +53,9 @@ export function AccountForm({ account, onDone, onCancel }: AccountFormProps) {
   const [name, setName] = useState(account?.name ?? "");
   const [accountNumber, setAccountNumber] = useState(account?.accountNumber ?? "");
   const [template, setTemplate] = useState<AccountTemplate | "">(account?.template ?? "");
+  // "1500.00" is shown as "1500": the keypad types digits, so a trailing .00 would block typing.
   const [balance, setBalance] = useState(
-    account ? minorToInput(account.startingBalanceMinor) : "0",
+    account ? minorToInput(account.startingBalanceMinor).replace(/\.00$/, "") : "0",
   );
   // Ids must be unique on the page, because the add form and several edit forms can be open.
   const prefix = account ? `edit-${account.id}` : "new-account";
@@ -71,7 +74,7 @@ export function AccountForm({ account, onDone, onCancel }: AccountFormProps) {
     const result = await callAccountsApi(
       editing ? "PUT" : "POST",
       editing ? `/api/accounts/${account?.id}` : "/api/accounts",
-      { name, type, template, accountNumber, startingBalance: balance },
+      { name, type, template, accountNumber, startingBalance: toAmountText(balance) },
     );
     setPending(false);
     if (!result.ok) {
@@ -169,17 +172,15 @@ export function AccountForm({ account, onDone, onCancel }: AccountFormProps) {
         </div>
       </fieldset>
 
-      <FormField
+      <AmountKeypad
         id={`${prefix}-balance`}
         label={`Starting balance (${DEFAULT_CURRENCY})`}
-        inputMode="decimal"
-        autoComplete="off"
         value={balance}
-        onChange={(event) => setBalance(event.target.value)}
+        onChange={setBalance}
         hint={
           type === "credit"
-            ? "How much you owe right now, in pesos, such as 5000 or 5000.50. Use 0 if nothing is owed."
-            : "In Philippine pesos (PHP), such as 1500 or 1500.50. Use 0 if it starts empty."
+            ? "How much you owe right now, in pesos. Use 0 if nothing is owed."
+            : "In Philippine pesos (PHP). Use 0 if it starts empty."
         }
       />
 
