@@ -32,7 +32,7 @@ const KEYS: KeyDef[] = [
   { key: "9", text: "9" },
   { key: ".", text: ".", name: "Decimal point" },
   { key: "0", text: "0" },
-  { key: "backspace", text: "Del", name: "Delete last digit" },
+  { key: "backspace", text: "Delete", name: "Delete last digit" },
 ];
 
 /**
