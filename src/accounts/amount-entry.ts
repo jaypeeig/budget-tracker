@@ -53,11 +53,14 @@ export function toAmountText(entry: string): string {
   return trimmed === "" ? "0" : trimmed;
 }
 
-/** Maps a physical key to a keypad key, or null for keys the keypad leaves alone (Tab, Enter...). */
+/**
+ * Maps a physical key to a keypad key, or null for keys the keypad leaves alone: Tab, Enter and
+ * Escape keep moving focus, pressing buttons and closing the dialog.
+ */
 export function keyFromKeyboard(key: string): EntryKey | null {
   if (DIGIT.test(key)) return key as EntryKey;
   if (key === "." || key === ",") return ".";
   if (key === "Backspace") return "backspace";
-  if (key === "Delete" || key === "Escape") return "clear";
+  if (key === "Delete") return "clear";
   return null;
 }
