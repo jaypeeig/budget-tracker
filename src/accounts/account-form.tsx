@@ -7,15 +7,23 @@ import { FormField } from "@/auth/form-field";
 import { FormMessages } from "@/auth/form-messages";
 import { Button } from "@/components/ui/button";
 
+import { AccountCard } from "./account-card";
+import { TEMPLATE_LOOKS } from "./account-templates";
 import { callAccountsApi } from "./accounts-api";
 import {
+  ACCOUNT_TEMPLATE_LABELS,
+  ACCOUNT_TYPE_DESCRIPTIONS,
   ACCOUNT_TYPE_LABELS,
   ACCOUNT_TYPES,
   DEFAULT_CURRENCY,
+  MAX_ACCOUNT_NUMBER_LENGTH,
   MAX_NAME_LENGTH,
+  templatesFor,
   type Account,
+  type AccountTemplate,
+  type AccountType,
 } from "./accounts.types";
-import { minorToInput } from "./money";
+import { formatMoney, minorToInput, parseAmountToMinor } from "./money";
 
 type AccountFormProps = {
   /** Present when editing; absent when adding. */
@@ -26,27 +34,44 @@ type AccountFormProps = {
   onCancel?: () => void;
 };
 
+/** What the card shows for the typed balance. Anything that is not an amount yet shows a dash. */
+function previewBalance(text: string): string {
+  try {
+    return formatMoney(parseAmountToMinor(text), DEFAULT_CURRENCY);
+  } catch {
+    return "—";
+  }
+}
+
 export function AccountForm({ account, onDone, onCancel }: AccountFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ text: string; code: string }>();
+  const [type, setType] = useState<AccountType>(account?.type ?? "debit");
+  const [name, setName] = useState(account?.name ?? "");
+  const [accountNumber, setAccountNumber] = useState(account?.accountNumber ?? "");
+  const [template, setTemplate] = useState<AccountTemplate | "">(account?.template ?? "");
+  const [balance, setBalance] = useState(
+    account ? minorToInput(account.startingBalanceMinor) : "0",
+  );
   // Ids must be unique on the page, because the add form and several edit forms can be open.
   const prefix = account ? `edit-${account.id}` : "new-account";
   const editing = Boolean(account);
 
+  function chooseType(next: AccountType) {
+    setType(next);
+    // Cash on hand cannot be a credit account, so drop a template that no longer fits.
+    if (template && !templatesFor(next).includes(template)) setTemplate("");
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
     setPending(true);
     setError(undefined);
     const result = await callAccountsApi(
       editing ? "PUT" : "POST",
       editing ? `/api/accounts/${account?.id}` : "/api/accounts",
-      {
-        name: String(form.get(`${prefix}-name`) ?? ""),
-        type: String(form.get(`${prefix}-type`) ?? ""),
-        startingBalance: String(form.get(`${prefix}-balance`) ?? ""),
-      },
+      { name, type, template, accountNumber, startingBalance: balance },
     );
     setPending(false);
     if (!result.ok) {
@@ -59,32 +84,86 @@ export function AccountForm({ account, onDone, onCancel }: AccountFormProps) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <FormField
-        id={`${prefix}-name`}
-        label="Account name"
-        autoComplete="off"
-        maxLength={MAX_NAME_LENGTH}
-        defaultValue={account?.name}
-        hint="For example BPI Savings, GCash or Wallet."
+      <AccountCard
+        variant="preview"
+        template={template || null}
+        name={name}
+        accountNumber={accountNumber.trim() || null}
+        type={type}
+        balance={previewBalance(balance)}
       />
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-base leading-none font-medium">Account type</legend>
         <div className="flex flex-wrap gap-2">
-          {ACCOUNT_TYPES.map((type) => (
+          {ACCOUNT_TYPES.map((option) => (
             <label
-              key={type}
+              key={option}
               className="border-input has-checked:border-primary has-checked:bg-secondary has-focus-visible:ring-ring/50 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-base has-focus-visible:ring-3"
             >
               <input
                 type="radio"
                 name={`${prefix}-type`}
-                value={type}
+                value={option}
                 required
-                defaultChecked={account?.type === type}
+                checked={type === option}
+                onChange={() => chooseType(option)}
                 className="accent-primary size-5"
               />
-              {ACCOUNT_TYPE_LABELS[type]}
+              <span>
+                {ACCOUNT_TYPE_LABELS[option]}{" "}
+                <span className="text-muted-foreground">({ACCOUNT_TYPE_DESCRIPTIONS[option]})</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <FormField
+        id={`${prefix}-name`}
+        label="Account name"
+        autoComplete="off"
+        maxLength={MAX_NAME_LENGTH}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        hint="For example BPI Savings, GCash or Wallet."
+      />
+
+      <FormField
+        id={`${prefix}-number`}
+        label="Account number (optional)"
+        autoComplete="off"
+        inputMode="numeric"
+        required={false}
+        maxLength={MAX_ACCOUNT_NUMBER_LENGTH}
+        value={accountNumber}
+        onChange={(event) => setAccountNumber(event.target.value)}
+        hint="Only for your own reference. Digits, spaces and hyphens. The last 4 digits are enough."
+      />
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-base leading-none font-medium">Template</legend>
+        <div className="flex flex-wrap gap-2">
+          {templatesFor(type).map((option) => (
+            <label
+              key={option}
+              className="border-input has-checked:border-primary has-checked:bg-secondary has-focus-visible:ring-ring/50 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-base has-focus-visible:ring-3"
+            >
+              <input
+                type="radio"
+                name={`${prefix}-template`}
+                value={option}
+                required
+                checked={template === option}
+                onChange={() => setTemplate(option)}
+                className="accent-primary size-5"
+              />
+              <span
+                aria-hidden="true"
+                className="border-border size-4 shrink-0 rounded-full border"
+                style={{ backgroundColor: TEMPLATE_LOOKS[option].background }}
+              />
+              {ACCOUNT_TEMPLATE_LABELS[option]}
             </label>
           ))}
         </div>
@@ -95,8 +174,13 @@ export function AccountForm({ account, onDone, onCancel }: AccountFormProps) {
         label={`Starting balance (${DEFAULT_CURRENCY})`}
         inputMode="decimal"
         autoComplete="off"
-        defaultValue={account ? minorToInput(account.startingBalanceMinor) : "0"}
-        hint="In Philippine pesos (PHP), such as 1500 or 1500.50. Use 0 if it starts empty."
+        value={balance}
+        onChange={(event) => setBalance(event.target.value)}
+        hint={
+          type === "credit"
+            ? "How much you owe right now, in pesos, such as 5000 or 5000.50. Use 0 if nothing is owed."
+            : "In Philippine pesos (PHP), such as 1500 or 1500.50. Use 0 if it starts empty."
+        }
       />
 
       <FormMessages error={error?.text} code={error?.code} />

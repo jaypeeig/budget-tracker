@@ -15,11 +15,24 @@ function jsonResponse(status: number, body: unknown) {
 
 async function fillNewAccountAndSubmit() {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText("Account name"), "GCash");
-  await user.click(screen.getByRole("radio", { name: "E-wallet" }));
+  await user.type(screen.getByLabelText("Account name"), "My GCash");
+  await user.type(screen.getByLabelText(/Account number/), "0917 123 4567");
+  await user.click(screen.getByRole("radio", { name: "GCash" }));
   await user.clear(screen.getByLabelText(/Starting balance/));
   await user.type(screen.getByLabelText(/Starting balance/), "250.50");
   await user.click(screen.getByRole("button", { name: "Add account" }));
+}
+
+/** Presses Tab `count` times and names each field that gets focus (radios by their value). */
+async function focusOrder(count: number): Promise<string[]> {
+  const user = userEvent.setup();
+  const seen: string[] = [];
+  for (let press = 0; press < count; press++) {
+    await user.tab();
+    const field = document.activeElement as HTMLInputElement;
+    seen.push(field.type === "radio" ? field.value : field.id);
+  }
+  return seen;
 }
 
 describe("AccountForm", () => {
@@ -38,26 +51,119 @@ describe("AccountForm", () => {
     });
 
     describe("When it is first shown", () => {
-      it("Then the starting balance starts at 0", () => {
+      it("Then the keyboard reaches type, name, number, template and balance in that order", async () => {
+        expect(await focusOrder(5)).toEqual([
+          "debit",
+          "new-account-name",
+          "new-account-number",
+          "on-hand",
+          "new-account-balance",
+        ]);
+      });
+
+      it("Then there are two types, Debit and Credit", () => {
+        expect(
+          screen
+            .getAllByRole("radio", { name: /^(Debit|Credit)/ })
+            .map((r) => r.getAttribute("value")),
+        ).toEqual(["debit", "credit"]);
+      });
+
+      it("Then Debit is the chosen type", () => {
+        expect(screen.getByRole("radio", { name: /^Debit/ })).toBeChecked();
+      });
+
+      it("Then the account number is optional", () => {
+        expect(screen.getByLabelText(/Account number/)).not.toBeRequired();
+      });
+
+      it("Then it offers all eight templates", () => {
+        expect(
+          screen
+            .getAllByRole("radio", { name: (name) => !/^(Debit|Credit)/.test(name) })
+            .map((radio) => radio.getAttribute("value")),
+        ).toEqual(["on-hand", "gcash", "maya", "gotyme", "bpi", "unionbank", "bdo", "maribank"]);
+      });
+
+      it("Then no template is chosen yet", () => {
+        expect(screen.getByText("Choose a template")).toBeInTheDocument();
+      });
+
+      it("Then the starting balance starts at 0 and the card shows it", () => {
         expect(screen.getByLabelText(/Starting balance/)).toHaveValue("0");
       });
 
       it("Then the balance label says PHP", () => {
         expect(screen.getByLabelText("Starting balance (PHP)")).toBeInTheDocument();
       });
+    });
 
-      it("Then it offers bank, e-wallet and cash", () => {
-        expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("value"))).toEqual([
-          "bank",
-          "e-wallet",
-          "cash",
-        ]);
+    describe("When the person types a name, a number and picks GCash", () => {
+      beforeEach(async () => {
+        const user = userEvent.setup();
+        await user.type(screen.getByLabelText("Account name"), "My GCash");
+        await user.type(screen.getByLabelText(/Account number/), "0917 123 4567");
+        await user.click(screen.getByRole("radio", { name: "GCash" }));
       });
 
-      it("Then no type is chosen yet", () => {
+      it("Then the card shows the name", () => {
+        expect(screen.getAllByText("My GCash")).toHaveLength(1);
+      });
+
+      it("Then the card shows the number", () => {
+        expect(screen.getByText("0917 123 4567")).toBeInTheDocument();
+      });
+
+      it("Then the card shows the template in blue", () => {
         expect(
-          screen.getAllByRole("radio").filter((radio) => (radio as HTMLInputElement).checked),
-        ).toEqual([]);
+          screen.getByText("GCash", { selector: "p" }).closest("div[aria-hidden]"),
+        ).toHaveStyle({
+          backgroundColor: "#0B5FD0",
+        });
+      });
+    });
+
+    describe("When the person types a balance", () => {
+      it("Then the card shows it as pesos", async () => {
+        const user = userEvent.setup();
+        await user.clear(screen.getByLabelText(/Starting balance/));
+        await user.type(screen.getByLabelText(/Starting balance/), "1500.5");
+
+        expect(screen.getByText("₱1,500.50")).toBeInTheDocument();
+      });
+    });
+
+    describe("When the balance is not an amount yet", () => {
+      it("Then the card shows a dash", async () => {
+        const user = userEvent.setup();
+        await user.clear(screen.getByLabelText(/Starting balance/));
+        await user.type(screen.getByLabelText(/Starting balance/), "abc");
+
+        expect(screen.getByText("—")).toBeInTheDocument();
+      });
+    });
+
+    describe("When the person chooses Credit", () => {
+      beforeEach(async () => {
+        await userEvent.setup().click(screen.getByRole("radio", { name: /^Credit/ }));
+      });
+
+      it("Then On hand is no longer offered", () => {
+        expect(screen.queryByRole("radio", { name: "On hand" })).not.toBeInTheDocument();
+      });
+
+      it("Then the card says Amount owed", () => {
+        expect(screen.getByText("Amount owed")).toBeInTheDocument();
+      });
+    });
+
+    describe("When On hand was chosen and then the person switches to Credit", () => {
+      it("Then the template is cleared, because On hand cannot be credit", async () => {
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("radio", { name: "On hand" }));
+        await user.click(screen.getByRole("radio", { name: /^Credit/ }));
+
+        expect(screen.getByText("Choose a template")).toBeInTheDocument();
       });
     });
 
@@ -67,12 +173,18 @@ describe("AccountForm", () => {
         await fillNewAccountAndSubmit();
       });
 
-      it("Then it posts the name, type and balance to /api/accounts", () => {
+      it("Then it posts every field to /api/accounts", () => {
         expect(fetchMock).toHaveBeenCalledWith(
           "/api/accounts",
           expect.objectContaining({
             method: "POST",
-            body: JSON.stringify({ name: "GCash", type: "e-wallet", startingBalance: "250.50" }),
+            body: JSON.stringify({
+              name: "My GCash",
+              type: "debit",
+              template: "gcash",
+              accountNumber: "0917 123 4567",
+              startingBalance: "250.50",
+            }),
           }),
         );
       });
@@ -134,11 +246,13 @@ describe("AccountForm", () => {
     });
   });
 
-  describe("Given the edit form for a cash account with 1500.50 pesos", () => {
+  describe("Given the edit form for a BPI credit card with 1500.50 pesos owed", () => {
     const account = buildAccount({
       id: "a1",
-      name: "Wallet",
-      type: "cash",
+      name: "BPI Gold",
+      type: "credit",
+      template: "bpi",
+      accountNumber: "4321",
       startingBalanceMinor: 150_050,
     });
 
@@ -148,15 +262,23 @@ describe("AccountForm", () => {
 
     describe("When it is first shown", () => {
       it("Then the name is filled in", () => {
-        expect(screen.getByLabelText("Account name")).toHaveValue("Wallet");
+        expect(screen.getByLabelText("Account name")).toHaveValue("BPI Gold");
+      });
+
+      it("Then the account number is filled in", () => {
+        expect(screen.getByLabelText(/Account number/)).toHaveValue("4321");
       });
 
       it("Then the balance is filled in as pesos and centavos", () => {
         expect(screen.getByLabelText(/Starting balance/)).toHaveValue("1500.50");
       });
 
-      it("Then the current type is chosen", () => {
-        expect(screen.getByRole("radio", { name: "Cash" })).toBeChecked();
+      it("Then Credit is the chosen type", () => {
+        expect(screen.getByRole("radio", { name: /^Credit/ })).toBeChecked();
+      });
+
+      it("Then BPI is the chosen template", () => {
+        expect(screen.getByRole("radio", { name: "BPI" })).toBeChecked();
       });
     });
 
@@ -165,7 +287,7 @@ describe("AccountForm", () => {
         fetchMock.mockReturnValue(jsonResponse(200, { ok: true, account }));
         const user = userEvent.setup();
         await user.clear(screen.getByLabelText("Account name"));
-        await user.type(screen.getByLabelText("Account name"), "Pocket");
+        await user.type(screen.getByLabelText("Account name"), "BPI Platinum");
         await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         expect(fetchMock).toHaveBeenCalledWith(

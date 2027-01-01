@@ -41,8 +41,8 @@ describe("AccountsView", () => {
 
   describe("Given an approved user with two accounts", () => {
     const accounts = [
-      buildAccount({ id: "a1", name: "BPI Savings", type: "bank" }),
-      buildAccount({ id: "a2", name: "Wallet", type: "cash" }),
+      buildAccount({ id: "a1", name: "BPI Savings", template: "bpi" }),
+      buildAccount({ id: "a2", name: "Wallet", template: "on-hand" }),
     ];
 
     describe("When the page is shown", () => {
