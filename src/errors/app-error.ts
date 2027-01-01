@@ -8,6 +8,8 @@ export type ErrorCode =
   | "ACCOUNT_NAME_TOO_LONG"
   | "ACCOUNT_NAME_TAKEN"
   | "ACCOUNT_TYPE_INVALID"
+  | "ACCOUNT_TEMPLATE_INVALID"
+  | "ACCOUNT_NUMBER_INVALID"
   | "STARTING_BALANCE_INVALID"
   | "USER_NOT_FOUND"
   | "ADMIN_PROTECTED"
@@ -124,6 +126,30 @@ export class AccountTypeInvalidError extends AppError {
         details: { field: "type", allowed },
       },
     );
+  }
+}
+
+export class AccountTemplateInvalidError extends AppError {
+  constructor(received: string, allowed: readonly string[], problem?: string) {
+    super(
+      "ACCOUNT_TEMPLATE_INVALID",
+      422,
+      problem ??
+        (received ? `"${received}" is not an account template.` : "Choose an account template."),
+      {
+        hint: `Choose one of: ${allowed.join(", ")}.`,
+        details: { field: "template", allowed },
+      },
+    );
+  }
+}
+
+export class AccountNumberInvalidError extends AppError {
+  constructor(problem: string) {
+    super("ACCOUNT_NUMBER_INVALID", 422, `The account number is not valid: ${problem}`, {
+      hint: "Leave it blank, or use digits, spaces and hyphens only, such as the last 4 digits.",
+      details: { field: "accountNumber" },
+    });
   }
 }
 
