@@ -38,8 +38,14 @@ jobs:
 
       - name: Report vulnerabilities
         run: |
+          total=$(jq '.matches | length' vulnerabilities.json)
+          components=$(jq '.components | length' sbom.cdx.json)
+          fixable=$(jq '[.matches[] | select(.vulnerability.fix.state == "fixed")] | length' vulnerabilities.json)
+          exploited=$(jq '[.matches[] | select((.vulnerability.knownExploited // []) | length > 0)] | length' vulnerabilities.json)
           {
             echo "## Vulnerability report"
+            echo
+            echo "Scanned **$components components** from the lockfile (SBOM format: CycloneDX JSON). Found **$total vulnerabilities**: $fixable with a fix available, $exploited known to be exploited."
             echo
             echo "| Severity | Count |"
             echo "| --- | --- |"
@@ -48,18 +54,41 @@ jobs:
               echo "| $s | $n |"
             done
             echo
-            echo "### Critical and high"
+            echo "### All findings"
             echo
-            echo "| Severity | Package | Version | Vulnerability | Fixed in |"
-            echo "| --- | --- | --- | --- | --- |"
-            jq -r '
-              [.matches[] | select(.vulnerability.severity == "Critical" or .vulnerability.severity == "High")]
-              | sort_by(.vulnerability.severity, .artifact.name)
-              | .[]
-              | "| \(.vulnerability.severity) | \(.artifact.name) | \(.artifact.version) | \(.vulnerability.id) | \((.vulnerability.fix.versions // []) | if length == 0 then "no fix yet" else join(", ") end) |"
-            ' vulnerabilities.json
+            if [ "$total" -eq 0 ]; then
+              echo "No known vulnerabilities."
+            else
+              echo "Sorted by severity, then risk. CVSS is the highest base score published. EPSS is the estimated chance of exploitation in the next 30 days."
+              echo
+              echo "| Severity | CVSS | EPSS | Exploited | Package | Installed | Fixed in | Advisory | Summary |"
+              echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+              jq -r '
+                def order: {"Critical":0,"High":1,"Medium":2,"Low":3,"Negligible":4}[.] // 5;
+                def cell: gsub("[\r\n]+"; " ") | gsub("\\|"; "\\|");
+                def short: (. // "") as $d | ($d | cell | .[0:140]) + (if ($d | length) > 140 then "..." else "" end);
+                .matches
+                | sort_by([(.vulnerability.severity | order), -(.vulnerability.risk // 0), .artifact.name])
+                | .[]
+                | .vulnerability as $v
+                | ([$v.cvss[]?.metrics.baseScore] | max) as $cvss
+                | ([$v.epss[]?.epss] | max) as $epss
+                | "| \($v.severity) | \($cvss // "n/a") | \(if $epss then ((($epss * 1000 | round) / 10 | tostring) + "%") else "n/a" end) | \(if ($v.knownExploited // [] | length) > 0 then "**Yes**" else "No" end) | \(.artifact.name | cell) | \(.artifact.version) | \(if ($v.fix.versions // [] | length) > 0 then ($v.fix.versions | join(", ")) else "no fix yet" end) | [\($v.id)](\($v.dataSource)) | \($v.description | short) |"
+              ' vulnerabilities.json
+              echo
+              echo "### Critical and high in detail"
+              echo
+              detail=$(jq -r '
+                .matches
+                | map(select(.vulnerability.severity == "Critical" or .vulnerability.severity == "High"))
+                | .[]
+                | .vulnerability as $v
+                | "#### \($v.id): \(.artifact.name)@\(.artifact.version) (\($v.severity))\n\n\(($v.description // "No description.") | gsub("[\r\n]+"; " "))\n\n- Also known as: \(([.relatedVulnerabilities[]?.id] | if length == 0 then "none" else join(", ") end))\n- Fix: \(if ($v.fix.versions // [] | length) > 0 then "upgrade to " + ($v.fix.versions | join(", ")) else "none available yet" end)\n- Found in: \(([.artifact.locations[]?.path] | unique | join(", ")))\n- References: \(([$v.urls[]?] | .[0:3] | join(", ")))\n"
+              ' vulnerabilities.json)
+              if [ -n "$detail" ]; then echo "$detail"; else echo "None."; fi
+            fi
             echo
-            echo "The full SBOM and the JSON report are attached to this run as artifacts."
+            echo "The full SBOM (sbom.cdx.json) and the raw scan (vulnerabilities.json) are attached to this run as artifacts."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload vulnerability report
