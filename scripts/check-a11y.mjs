@@ -131,16 +131,18 @@ async function seedDatabase(env) {
       args: [`account-${id}`, id, id, hash, now, now],
     });
   }
-  // id, user, name, type, starting balance in centavos
+  // id, user, name, type, template, account number, starting balance in centavos
   const accounts = [
-    ["acc-1", "u-accounts", "BPI Savings", "bank", 1_500_050],
-    ["acc-2", "u-accounts", "GCash", "e-wallet", 25_000],
-    ["acc-3", "u-accounts", "Wallet", "cash", 0],
+    ["acc-1", "u-accounts", "BPI Savings", "debit", "bpi", "1234 5678 90", 1_500_050],
+    ["acc-2", "u-accounts", "GCash", "debit", "gcash", "0917 123 4567", 25_000],
+    ["acc-3", "u-accounts", "Wallet", "debit", "on-hand", null, 0],
+    ["acc-4", "u-accounts", "UnionBank Card", "credit", "unionbank", "4321", 500_000],
+    ["acc-5", "u-accounts", "Maya", "debit", "maya", null, 10_000],
   ];
-  for (const [id, userId, name, type, balance] of accounts) {
+  for (const [id, userId, name, type, template, number, balance] of accounts) {
     await client.execute({
-      sql: "INSERT INTO financial_account (id, user_id, name, type, currency, starting_balance_minor, created_at, updated_at) VALUES (?, ?, ?, ?, 'PHP', ?, ?, ?)",
-      args: [id, userId, name, type, balance, now, now],
+      sql: "INSERT INTO financial_account (id, user_id, name, type, template, account_number, currency, starting_balance_minor, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'PHP', ?, ?, ?)",
+      args: [id, userId, name, type, template, number, balance, now, now],
     });
   }
   client.close();
