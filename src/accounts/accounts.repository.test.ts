@@ -12,7 +12,9 @@ const ADA = "user-ada";
 const BEN = "user-ben";
 const GCASH: AccountFields = {
   name: "GCash",
-  type: "e-wallet",
+  type: "debit",
+  template: "gcash",
+  accountNumber: "0917 123 4567",
   currency: "PHP",
   startingBalanceMinor: 25_050,
 };
@@ -40,6 +42,26 @@ describe("accounts repository", () => {
         const created = await repository.create(ADA, GCASH);
 
         expect(await repository.find(ADA, created.id)).toMatchObject(GCASH);
+      });
+    });
+  });
+
+  describe("Given a credit account with no account number", () => {
+    describe("When it is read back", () => {
+      it("Then the type and template are kept and the number is null", async () => {
+        const created = await repository.create(ADA, {
+          ...GCASH,
+          name: "BPI Gold",
+          type: "credit",
+          template: "bpi",
+          accountNumber: null,
+        });
+
+        expect(await repository.find(ADA, created.id)).toMatchObject({
+          type: "credit",
+          template: "bpi",
+          accountNumber: null,
+        });
       });
     });
   });

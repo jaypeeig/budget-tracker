@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2fa044d2-b2fc-42d8-bc96-59fd44874873",
+  "id": "34cba851-92b2-4a4c-907f-2ed7cec8aac6",
   "prevId": "32e7a67f-9fc6-4326-be17-41de0d5718aa",
   "tables": {
     "account": {
@@ -151,6 +151,20 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "template": {
+          "name": "template",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "account_number": {
+          "name": "account_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "currency": {
