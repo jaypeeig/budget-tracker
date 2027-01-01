@@ -15,9 +15,13 @@ function jsonResponse(status: number, body: unknown) {
 
 const KEY_NAMES: Record<string, string> = { ".": "Decimal point" };
 
-/** Clears the amount, then presses each character on the on-screen keypad. */
+/** The amount field, which opens the keypad when pressed. */
+const balanceField = () => screen.getByRole("button", { name: /^Starting balance \(PHP\)/ });
+
+/** Opens the keypad, clears the amount, presses each character, and closes it with Done. */
 async function typeAmountOnKeypad(amount: string) {
   const user = userEvent.setup();
+  await user.click(balanceField());
   await user.click(screen.getByRole("button", { name: "Clear amount" }));
   await [...amount].reduce(
     (previous, character) =>
@@ -26,6 +30,7 @@ async function typeAmountOnKeypad(amount: string) {
       ),
     Promise.resolve(),
   );
+  await user.click(screen.getByRole("button", { name: "Done" }));
 }
 
 async function fillNewAccountAndSubmit() {
@@ -104,18 +109,15 @@ describe("AccountForm", () => {
       });
 
       it("Then the starting balance starts at ₱0", () => {
-        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveValue("₱0");
+        expect(balanceField()).toHaveTextContent("₱0");
       });
 
-      it("Then the balance is set with a keypad, not the phone keyboard", () => {
-        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveAttribute(
-          "inputmode",
-          "none",
-        );
+      it("Then the balance opens a keypad dialog instead of the phone keyboard", () => {
+        expect(balanceField()).toHaveAttribute("aria-haspopup", "dialog");
       });
 
       it("Then the balance label says PHP", () => {
-        expect(screen.getByLabelText("Starting balance (PHP)")).toBeInTheDocument();
+        expect(balanceField()).toHaveAccessibleName(/Starting balance \(PHP\)/);
       });
     });
 
@@ -287,7 +289,7 @@ describe("AccountForm", () => {
       });
 
       it("Then the balance is filled in as pesos and centavos", () => {
-        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveValue("₱1,500.50");
+        expect(balanceField()).toHaveTextContent("₱1,500.50");
       });
 
       it("Then Credit is the chosen type", () => {
@@ -327,15 +329,18 @@ describe("AccountForm", () => {
 
     describe("When it is first shown", () => {
       it("Then the amount shows without .00, so more digits can be keyed in", () => {
-        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveValue("₱1,500");
+        expect(balanceField()).toHaveTextContent("₱1,500");
       });
     });
 
-    describe("When a 5 is pressed on the keypad", () => {
+    describe("When a 5 is pressed on the keypad and Done is pressed", () => {
       it("Then it becomes ₱15,005", async () => {
-        await userEvent.setup().click(screen.getByRole("button", { name: "5" }));
+        const user = userEvent.setup();
+        await user.click(balanceField());
+        await user.click(screen.getByRole("button", { name: "5" }));
+        await user.click(screen.getByRole("button", { name: "Done" }));
 
-        expect(screen.getByLabelText("Starting balance (PHP)")).toHaveValue("₱15,005");
+        expect(balanceField()).toHaveTextContent("₱15,005");
       });
     });
   });

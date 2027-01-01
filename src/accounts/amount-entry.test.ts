@@ -205,10 +205,18 @@ describe("keyFromKeyboard", () => {
     });
   });
 
-  describe("Given Escape", () => {
+  describe("Given Delete", () => {
     describe("When it is mapped", () => {
       it("Then it is clear", () => {
-        expect(keyFromKeyboard("Escape")).toBe("clear");
+        expect(keyFromKeyboard("Delete")).toBe("clear");
+      });
+    });
+  });
+
+  describe("Given Escape", () => {
+    describe("When it is mapped", () => {
+      it("Then it is left alone, so it can close the dialog", () => {
+        expect(keyFromKeyboard("Escape")).toBeNull();
       });
     });
   });
