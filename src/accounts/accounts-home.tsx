@@ -2,9 +2,9 @@ import { AuthCard } from "@/auth/auth-card";
 import { SignOutButton } from "@/auth/sign-out-button";
 
 import { AccountItem } from "./account-item";
-import { AddAccount } from "./add-account";
 import { getAccountsService } from "./accounts.runtime";
 import type { Account } from "./accounts.types";
+import { AddAccount } from "./add-account";
 
 /** What an approved user sees at /app: add a first account, or manage the ones they have. */
 export async function AccountsHome({ userId, name }: { userId: string; name: string }) {

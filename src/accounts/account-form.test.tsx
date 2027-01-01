@@ -6,9 +6,7 @@ import { buildAccount } from "../../tests/builders/build-accounts-repository";
 import { AccountForm } from "./account-form";
 
 const refresh = vi.hoisted(() => vi.fn<() => void>());
-const fetchMock = vi.hoisted(() =>
-  vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(),
-);
+const fetchMock = vi.hoisted(() => vi.fn<(url: string, init?: RequestInit) => Promise<Response>>());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 function jsonResponse(status: number, body: unknown) {
@@ -57,7 +55,9 @@ describe("AccountForm", () => {
       });
 
       it("Then no type is chosen yet", () => {
-        expect(screen.getAllByRole("radio").filter((radio) => (radio as HTMLInputElement).checked)).toEqual([]);
+        expect(
+          screen.getAllByRole("radio").filter((radio) => (radio as HTMLInputElement).checked),
+        ).toEqual([]);
       });
     });
 

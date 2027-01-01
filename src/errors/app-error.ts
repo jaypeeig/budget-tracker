@@ -96,7 +96,10 @@ export class AccountNameTooLongError extends AppError {
       "ACCOUNT_NAME_TOO_LONG",
       422,
       `The account name can be at most ${maximum} characters; it has ${actual}.`,
-      { hint: `Shorten the name to ${maximum} characters or fewer.`, details: { field: "name", maximum, actual } },
+      {
+        hint: `Shorten the name to ${maximum} characters or fewer.`,
+        details: { field: "name", maximum, actual },
+      },
     );
   }
 }
