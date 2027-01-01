@@ -9,7 +9,8 @@ import { parseArgs } from "node:util";
 // against a throwaway database, then scans at desktop and mobile sizes in light and dark mode:
 //   - every public route in src/app, plus a path that does not exist (it must answer 404)
 //   - the pages behind sign-in, as the person who sees them: /pending (a pending user), /app (an
-//     approved user) and /admin (the admin, with a table of users in every state)
+//     approved user with no accounts, then one with accounts, including the open add, edit and
+//     delete-confirm states) and /admin (the admin, with a table of users in every state)
 // Usage: node scripts/check-a11y.mjs [--base http://localhost:3000]
 //   --base scans an already running server and skips the signed-in pages (no database to seed).
 import { AxeBuilder } from "@axe-core/playwright";
@@ -30,6 +31,13 @@ const DB_FILE = ".data/a11y.db";
 const PERSONAS = [
   { key: "pending user", email: "pending@a11y.test", route: "/pending" },
   { key: "approved user", email: "approved@a11y.test", route: "/app" },
+  {
+    key: "approved user with accounts",
+    email: "accounts@a11y.test",
+    route: "/app",
+    // Buttons pressed one at a time, each from a fresh page load, to scan the state they open.
+    views: ["Add account", "Edit BPI Savings", "Delete BPI Savings"],
+  },
   { key: "admin", email: "admin@a11y.test", route: "/admin" },
 ];
 const GATED = new Set(PERSONAS.map((p) => p.route));
@@ -108,6 +116,7 @@ async function seedDatabase(env) {
   const users = [
     ["u-admin", "Jaypee Admin", "admin@a11y.test", "admin", "approved", 0],
     ["u-approved", "Ada Approved", "approved@a11y.test", null, "approved", 0],
+    ["u-accounts", "Ana Accounts", "accounts@a11y.test", null, "approved", 0],
     ["u-pending", "Pat Pending", "pending@a11y.test", null, "pending", 0],
     ["u-pending-2", "Pia Pending", "pia@a11y.test", null, "pending", 0],
     ["u-disabled", "Dee Disabled", "dee@a11y.test", null, "approved", 1],
@@ -120,6 +129,18 @@ async function seedDatabase(env) {
     await client.execute({
       sql: "INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at) VALUES (?, ?, 'credential', ?, ?, ?, ?)",
       args: [`account-${id}`, id, id, hash, now, now],
+    });
+  }
+  // id, user, name, type, starting balance in centavos
+  const accounts = [
+    ["acc-1", "u-accounts", "BPI Savings", "bank", 1_500_050],
+    ["acc-2", "u-accounts", "GCash", "e-wallet", 25_000],
+    ["acc-3", "u-accounts", "Wallet", "cash", 0],
+  ];
+  for (const [id, userId, name, type, balance] of accounts) {
+    await client.execute({
+      sql: "INSERT INTO financial_account (id, user_id, name, type, currency, starting_balance_minor, created_at, updated_at) VALUES (?, ?, ?, ?, 'PHP', ?, ?, ?)",
+      args: [id, userId, name, type, balance, now, now],
     });
   }
   client.close();
@@ -158,10 +179,17 @@ async function scan(page, label, size, colorScheme) {
 
 async function signedInState(email) {
   const context = await browser.newContext();
-  const response = await context.request.post(new URL("/api/auth/sign-in/email", base).href, {
-    data: { email, password: PASSWORD },
-    headers: { origin: base },
-  });
+  let response;
+  // Better Auth allows 3 sign-ins per 10 seconds in production. Wait out a 429 and try again.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    response = await context.request.post(new URL("/api/auth/sign-in/email", base).href, {
+      data: { email, password: PASSWORD },
+      headers: { origin: base },
+    });
+    if (response.status() !== 429) break;
+    const seconds = Number(response.headers()["x-retry-after"]) || 10;
+    await new Promise((resolve) => setTimeout(resolve, (seconds + 1) * 1000));
+  }
   if (!response.ok()) throw new Error(`Could not sign in as ${email}: HTTP ${response.status()}`);
   const state = await context.storageState();
   await context.close();
@@ -170,7 +198,9 @@ async function signedInState(email) {
 
 try {
   await waitFor(base, server);
-  const states = server ? await Promise.all(PERSONAS.map((p) => signedInState(p.email))) : [];
+  const states = [];
+  // One at a time, so the sign-in rate limit is not hit by all personas at once.
+  if (server) for (const persona of PERSONAS) states.push(await signedInState(persona.email));
 
   for (const colorScheme of SCHEMES) {
     for (const [size, viewport] of Object.entries(VIEWPORTS)) {
@@ -201,6 +231,11 @@ try {
           throw new Error(`${persona.key} was sent from ${persona.route} to ${landed}`);
         }
         await scan(page, `${persona.route} (${persona.key})`, size, colorScheme);
+        for (const view of persona.views ?? []) {
+          await page.goto(new URL(persona.route, base).href, { waitUntil: "networkidle" });
+          await page.getByRole("button", { name: view, exact: true }).click();
+          await scan(page, `${persona.route} (${persona.key}: ${view})`, size, colorScheme);
+        }
         await context.close();
       }
     }
@@ -222,7 +257,15 @@ if (failures.length) {
   }
   process.exit(1);
 }
-const scanned = [...publicPaths, ...(server ? PERSONAS.map((p) => `${p.route} as ${p.key}`) : [])];
+const scanned = [
+  ...publicPaths,
+  ...(server
+    ? PERSONAS.flatMap((p) => [
+        `${p.route} as ${p.key}`,
+        ...(p.views ?? []).map((v) => `${p.route} as ${p.key} after "${v}"`),
+      ])
+    : []),
+];
 console.log(
   `WCAG 2.2 AA check passed: ${scanned.join(", ")} (${scans} scans: desktop+mobile, light+dark)`,
 );
