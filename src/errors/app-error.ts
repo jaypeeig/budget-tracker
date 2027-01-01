@@ -1,6 +1,14 @@
 export type ErrorCode =
   | "NOT_AUTHORIZED"
+  | "NOT_SIGNED_IN"
+  | "NOT_APPROVED"
   | "INVALID_REQUEST"
+  | "ACCOUNT_NOT_FOUND"
+  | "ACCOUNT_NAME_REQUIRED"
+  | "ACCOUNT_NAME_TOO_LONG"
+  | "ACCOUNT_NAME_TAKEN"
+  | "ACCOUNT_TYPE_INVALID"
+  | "STARTING_BALANCE_INVALID"
   | "USER_NOT_FOUND"
   | "ADMIN_PROTECTED"
   | "PASSWORD_TOO_SHORT"
@@ -44,6 +52,78 @@ export class InvalidRequestError extends AppError {
     super("INVALID_REQUEST", 400, `The request is not valid: ${problem}`, {
       hint: "Reload the page and try again.",
       details,
+    });
+  }
+}
+
+export class NotSignedInError extends AppError {
+  constructor() {
+    super("NOT_SIGNED_IN", 401, "You are not signed in.", {
+      hint: "Sign in and try again.",
+    });
+  }
+}
+
+export class NotApprovedError extends AppError {
+  constructor() {
+    super("NOT_APPROVED", 403, "Your account is not approved yet.", {
+      hint: "Wait for the admin to approve your account, then sign in again.",
+    });
+  }
+}
+
+export class AccountNotFoundError extends AppError {
+  constructor(accountId: string) {
+    super("ACCOUNT_NOT_FOUND", 404, `You have no account with id "${accountId}".`, {
+      hint: "Reload the page. The account may have been deleted.",
+      details: { accountId },
+    });
+  }
+}
+
+export class AccountNameRequiredError extends AppError {
+  constructor() {
+    super("ACCOUNT_NAME_REQUIRED", 422, "The account needs a name.", {
+      hint: "Type a name such as BPI Savings, GCash or Wallet.",
+      details: { field: "name" },
+    });
+  }
+}
+
+export class AccountNameTooLongError extends AppError {
+  constructor(maximum: number, actual: number) {
+    super(
+      "ACCOUNT_NAME_TOO_LONG",
+      422,
+      `The account name can be at most ${maximum} characters; it has ${actual}.`,
+      { hint: `Shorten the name to ${maximum} characters or fewer.`, details: { field: "name", maximum, actual } },
+    );
+  }
+}
+
+export class AccountNameTakenError extends AppError {
+  constructor(name: string) {
+    super("ACCOUNT_NAME_TAKEN", 409, `You already have an account named "${name}".`, {
+      hint: "Choose a different name, or edit the existing account.",
+      details: { field: "name" },
+    });
+  }
+}
+
+export class AccountTypeInvalidError extends AppError {
+  constructor(received: string, allowed: readonly string[]) {
+    super("ACCOUNT_TYPE_INVALID", 422, `"${received}" is not an account type.`, {
+      hint: `Choose one of: ${allowed.join(", ")}.`,
+      details: { field: "type", allowed },
+    });
+  }
+}
+
+export class StartingBalanceInvalidError extends AppError {
+  constructor(problem: string) {
+    super("STARTING_BALANCE_INVALID", 422, `The starting balance is not valid: ${problem}`, {
+      hint: "Type an amount of 0 or more with at most two decimals, such as 1500 or 1500.50.",
+      details: { field: "startingBalance" },
     });
   }
 }
