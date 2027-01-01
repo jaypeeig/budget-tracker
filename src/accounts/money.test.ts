@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMoney, minorToInput } from "./money";
+import { formatMoney, minorToInput, parseAmountToMinor } from "./money";
 
 describe("formatMoney", () => {
   describe("Given 150050 centavos in PHP", () => {
@@ -33,6 +33,64 @@ describe("minorToInput", () => {
     describe("When it is shown in the amount field", () => {
       it("Then it reads 0.00", () => {
         expect(minorToInput(0)).toBe("0.00");
+      });
+    });
+  });
+});
+
+describe("parseAmountToMinor", () => {
+  describe("Given an amount with thousands separators and one decimal", () => {
+    describe("When it is parsed", () => {
+      it("Then it returns centavos", () => {
+        expect(parseAmountToMinor("1,500.5")).toBe(150_050);
+      });
+    });
+  });
+
+  describe("Given a number from JSON", () => {
+    describe("When it is parsed", () => {
+      it("Then it returns centavos without floating point error", () => {
+        expect(parseAmountToMinor(0.29)).toBe(29);
+      });
+    });
+  });
+
+  describe("Given a whole amount", () => {
+    describe("When it is parsed", () => {
+      it("Then it returns that many whole pesos in centavos", () => {
+        expect(parseAmountToMinor("1500")).toBe(150_000);
+      });
+    });
+  });
+
+  describe("Given a negative amount", () => {
+    describe("When it is parsed", () => {
+      it("Then it throws STARTING_BALANCE_INVALID", () => {
+        expect(() => parseAmountToMinor("-5")).toThrow(/cannot be negative/);
+      });
+    });
+  });
+
+  describe("Given three decimals", () => {
+    describe("When it is parsed", () => {
+      it("Then it throws instead of rounding", () => {
+        expect(() => parseAmountToMinor("1.005")).toThrow(/two decimals/);
+      });
+    });
+  });
+
+  describe("Given text that is not an amount", () => {
+    describe("When it is parsed", () => {
+      it("Then it throws", () => {
+        expect(() => parseAmountToMinor("abc")).toThrow(/two decimals/);
+      });
+    });
+  });
+
+  describe("Given an empty string", () => {
+    describe("When it is parsed", () => {
+      it("Then it throws that the amount is missing", () => {
+        expect(() => parseAmountToMinor("  ")).toThrow(/missing/);
       });
     });
   });
