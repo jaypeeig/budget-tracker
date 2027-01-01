@@ -3,13 +3,13 @@ import {
   InvalidRequestError,
   NotApprovedError,
   NotSignedInError,
-  StartingBalanceInvalidError,
   toErrorResponse,
   type ErrorBody,
 } from "@/errors/app-error";
 
 import type { AccountsService } from "./accounts.service";
 import type { Account, AccountActor, AccountInput } from "./accounts.types";
+import { parseAmountToMinor } from "./money";
 
 export type AccountsResponse = {
   status: number;
@@ -20,42 +20,28 @@ export type AccountsResponse = {
     | ErrorBody;
 };
 
-const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
-
-/**
- * "1,500.5" or 1500.5 become 150050 centavos. Only digits with at most two decimals pass, so
- * there is no float arithmetic and no silent rounding.
- */
-export function parseAmountToMinor(value: unknown): number {
-  if (typeof value !== "string" && typeof value !== "number") {
-    throw new StartingBalanceInvalidError("it is missing");
-  }
-  const text = String(value).replace(/[\s,]/g, "");
-  if (text === "") throw new StartingBalanceInvalidError("it is missing");
-  if (text.startsWith("-")) throw new StartingBalanceInvalidError("it cannot be negative");
-  if (!AMOUNT.test(text)) {
-    throw new StartingBalanceInvalidError(
-      "use digits with at most two decimals and up to 12 digits before the point",
-    );
-  }
-  const [whole, cents = ""] = text.split(".");
-  return Number(whole) * 100 + Number(cents.padEnd(2, "0"));
-}
-
 function parseInput(body: unknown): AccountInput {
   if (typeof body !== "object" || body === null) {
     throw new InvalidRequestError("the body must be a JSON object");
   }
-  const { name, type, startingBalance } = body as Record<string, unknown>;
+  const { name, type, template, accountNumber, startingBalance } = body as Record<string, unknown>;
   if (name !== undefined && typeof name !== "string") {
     throw new InvalidRequestError("name must be text", { field: "name" });
   }
   if (type !== undefined && typeof type !== "string") {
     throw new InvalidRequestError("type must be text", { field: "type" });
   }
+  if (template !== undefined && typeof template !== "string") {
+    throw new InvalidRequestError("template must be text", { field: "template" });
+  }
+  if (accountNumber !== undefined && accountNumber !== null && typeof accountNumber !== "string") {
+    throw new InvalidRequestError("accountNumber must be text", { field: "accountNumber" });
+  }
   return {
     name: name ?? "",
     type: type ?? "",
+    template: template ?? "",
+    accountNumber: accountNumber ?? "",
     startingBalanceMinor: parseAmountToMinor(startingBalance),
   };
 }

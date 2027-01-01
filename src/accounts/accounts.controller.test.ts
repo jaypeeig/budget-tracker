@@ -5,12 +5,18 @@ import {
   buildAccount,
   buildAccountsRepository,
 } from "../../tests/builders/build-accounts-repository";
-import { createAccountsController, parseAmountToMinor } from "./accounts.controller";
+import { createAccountsController } from "./accounts.controller";
 import { createAccountsService } from "./accounts.service";
 
 const APPROVED = { id: "user-ada", role: null, status: "approved" };
 const PENDING = { id: "user-pat", role: null, status: "pending" };
-const VALID_BODY = { name: "GCash", type: "e-wallet", startingBalance: "250.50" };
+const VALID_BODY = {
+  name: "GCash",
+  type: "debit",
+  template: "gcash",
+  accountNumber: "0917 123 4567",
+  startingBalance: "250.50",
+};
 
 function controllerWith(seed: Record<string, ReturnType<typeof buildAccount>[]> = {}) {
   const { repository } = buildAccountsRepository(seed);
@@ -77,7 +83,7 @@ describe("accounts controller", () => {
       it("Then it answers 422 STARTING_BALANCE_INVALID", async () => {
         const response = await controllerWith().create({
           actor: APPROVED,
-          body: { name: "GCash", type: "e-wallet" },
+          body: { name: "GCash", type: "debit", template: "gcash" },
         });
 
         expect(response).toMatchObject({
@@ -91,12 +97,66 @@ describe("accounts controller", () => {
       it("Then it answers 422 ACCOUNT_TYPE_INVALID", async () => {
         const response = await controllerWith().create({
           actor: APPROVED,
-          body: { name: "GCash", startingBalance: "0" },
+          body: { name: "GCash", template: "gcash", startingBalance: "0" },
         });
 
         expect(response).toMatchObject({
           status: 422,
           body: { error: { code: "ACCOUNT_TYPE_INVALID" } },
+        });
+      });
+    });
+
+    describe("When the template is missing", () => {
+      it("Then it answers 422 ACCOUNT_TEMPLATE_INVALID", async () => {
+        const response = await controllerWith().create({
+          actor: APPROVED,
+          body: { name: "GCash", type: "debit", startingBalance: "0" },
+        });
+
+        expect(response).toMatchObject({
+          status: 422,
+          body: { error: { code: "ACCOUNT_TEMPLATE_INVALID" } },
+        });
+      });
+    });
+
+    describe("When the account number has letters", () => {
+      it("Then it answers 422 ACCOUNT_NUMBER_INVALID", async () => {
+        const response = await controllerWith().create({
+          actor: APPROVED,
+          body: { ...VALID_BODY, accountNumber: "abc" },
+        });
+
+        expect(response).toMatchObject({
+          status: 422,
+          body: { error: { code: "ACCOUNT_NUMBER_INVALID" } },
+        });
+      });
+    });
+
+    describe("When the account number is left out", () => {
+      it("Then the account is created without one", async () => {
+        const { accountNumber: _left, ...withoutNumber } = VALID_BODY;
+        const response = await controllerWith().create({ actor: APPROVED, body: withoutNumber });
+
+        expect(response).toMatchObject({
+          status: 201,
+          body: { account: { accountNumber: null } },
+        });
+      });
+    });
+
+    describe("When the template is not text", () => {
+      it("Then it answers 400 INVALID_REQUEST", async () => {
+        const response = await controllerWith().create({
+          actor: APPROVED,
+          body: { ...VALID_BODY, template: 7 },
+        });
+
+        expect(response).toMatchObject({
+          status: 400,
+          body: { error: { code: "INVALID_REQUEST" } },
         });
       });
     });
@@ -182,64 +242,6 @@ describe("accounts controller", () => {
         const response = await controllerWith().list({ actor: { id: "admin", role: "admin" } });
 
         expect(response).toMatchObject({ status: 200, body: { ok: true, accounts: [] } });
-      });
-    });
-  });
-});
-
-describe("parseAmountToMinor", () => {
-  describe("Given an amount with thousands separators and one decimal", () => {
-    describe("When it is parsed", () => {
-      it("Then it returns centavos", () => {
-        expect(parseAmountToMinor("1,500.5")).toBe(150_050);
-      });
-    });
-  });
-
-  describe("Given a number from JSON", () => {
-    describe("When it is parsed", () => {
-      it("Then it returns centavos without floating point error", () => {
-        expect(parseAmountToMinor(0.29)).toBe(29);
-      });
-    });
-  });
-
-  describe("Given a whole amount", () => {
-    describe("When it is parsed", () => {
-      it("Then it returns that many whole pesos in centavos", () => {
-        expect(parseAmountToMinor("1500")).toBe(150_000);
-      });
-    });
-  });
-
-  describe("Given a negative amount", () => {
-    describe("When it is parsed", () => {
-      it("Then it throws STARTING_BALANCE_INVALID", () => {
-        expect(() => parseAmountToMinor("-5")).toThrow(/cannot be negative/);
-      });
-    });
-  });
-
-  describe("Given three decimals", () => {
-    describe("When it is parsed", () => {
-      it("Then it throws instead of rounding", () => {
-        expect(() => parseAmountToMinor("1.005")).toThrow(/two decimals/);
-      });
-    });
-  });
-
-  describe("Given text that is not an amount", () => {
-    describe("When it is parsed", () => {
-      it("Then it throws", () => {
-        expect(() => parseAmountToMinor("abc")).toThrow(/two decimals/);
-      });
-    });
-  });
-
-  describe("Given an empty string", () => {
-    describe("When it is parsed", () => {
-      it("Then it throws that the amount is missing", () => {
-        expect(() => parseAmountToMinor("  ")).toThrow(/missing/);
       });
     });
   });
