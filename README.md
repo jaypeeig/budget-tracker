@@ -10,7 +10,7 @@ Live: <https://ign-budget-tracker.vercel.app>
 - Registration and sign-in with email and password, plus forgot-password.
 - **Admin approval**: a new account waits on a "Waiting for approval" page until the admin approves it.
 - **Admin dashboard** (`/admin`, separate sign-in at `/admin/login`): see everyone who registered, approve, disable, enable, and set a new password.
-- **Money accounts** (`/app`): a new user's first screen is the add-account form; afterwards they see their list. Each account has a name, a type (bank, e-wallet or cash), a starting balance and a currency (Philippine peso for now, stored per account). They can edit and delete their accounts. Names are unique per user, ignoring case; the starting balance is zero or more and stored as whole centavos.
+- **Money accounts** (`/app`): a new user's first screen is the add-account form; afterwards they see their accounts as cards. An account has a type (Debit, cash on hand, or Credit, money you owe), a name, an optional account number, a template (On hand, GCash, Maya, GoTyme, BPI, UnionBank, BDO or Maribank) and a starting balance in Philippine pesos (PHP, stored per account). The card takes the template's colour and shows the template (upper left), the name and number (upper right) and the balance (lower left; "Amount owed" for credit). A live card previews the form as you type. Names are unique per user, ignoring case; the balance is zero or more and stored as whole centavos; On hand is debit only. They can edit and delete accounts.
 - Optional email (verification and password reset) through any SMTP server or Brevo. Off by default.
 
 ## Quick start (run it locally)
@@ -77,12 +77,12 @@ An admin is an ordinary account with the `admin` role. Disabling someone blocks 
 
 Signed-in, approved users (and admins) only, and each person sees only their own accounts. Errors come back as `{ error: { code, message, hint } }`.
 
-| Request                    | Does                                                        |
-| -------------------------- | ----------------------------------------------------------- |
-| `GET /api/accounts`        | Lists your accounts                                         |
-| `POST /api/accounts`       | Adds one: `{ name, type, startingBalance }` (pesos as text) |
-| `PUT /api/accounts/:id`    | Replaces an account's name, type and starting balance       |
-| `DELETE /api/accounts/:id` | Deletes an account. Revisit when transactions exist         |
+| Request                    | Does                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GET /api/accounts`        | Lists your accounts                                                                                               |
+| `POST /api/accounts`       | Adds one: `{ name, type, template, accountNumber, startingBalance }`. Pesos are text; `accountNumber` is optional |
+| `PUT /api/accounts/:id`    | Replaces all of an account's fields (same body as POST)                                                           |
+| `DELETE /api/accounts/:id` | Deletes an account. Revisit when transactions exist                                                               |
 
 ## Project layout
 
