@@ -35,8 +35,15 @@ const PERSONAS = [
     key: "approved user with accounts",
     email: "accounts@a11y.test",
     route: "/app",
-    // Buttons pressed one at a time, each from a fresh page load, to scan the state they open.
-    views: ["Add account", "Edit BPI Savings", "Delete BPI Savings"],
+    // Buttons pressed in order (a view can be one name or a list), each view from a fresh page
+    // load, to scan the state they open. The last two open the amount keypad dialog.
+    views: [
+      "Add account",
+      "Edit BPI Savings",
+      "Delete BPI Savings",
+      ["Add account", "Starting balance (PHP) ₱0"],
+      ["Edit BPI Savings", "Starting balance (PHP) ₱15,000.50"],
+    ],
   },
   { key: "admin", email: "admin@a11y.test", route: "/admin" },
 ];
@@ -234,9 +241,17 @@ try {
         }
         await scan(page, `${persona.route} (${persona.key})`, size, colorScheme);
         for (const view of persona.views ?? []) {
+          const clicks = [view].flat();
           await page.goto(new URL(persona.route, base).href, { waitUntil: "networkidle" });
-          await page.getByRole("button", { name: view, exact: true }).click();
-          await scan(page, `${persona.route} (${persona.key}: ${view})`, size, colorScheme);
+          for (const name of clicks) {
+            await page.getByRole("button", { name, exact: true }).click();
+          }
+          await scan(
+            page,
+            `${persona.route} (${persona.key}: ${clicks.join(" > ")})`,
+            size,
+            colorScheme,
+          );
         }
         await context.close();
       }
@@ -264,7 +279,7 @@ const scanned = [
   ...(server
     ? PERSONAS.flatMap((p) => [
         `${p.route} as ${p.key}`,
-        ...(p.views ?? []).map((v) => `${p.route} as ${p.key} after "${v}"`),
+        ...(p.views ?? []).map((v) => `${p.route} as ${p.key} after "${[v].flat().join(" > ")}"`),
       ])
     : []),
 ];
