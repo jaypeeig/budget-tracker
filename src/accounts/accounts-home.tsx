@@ -17,7 +17,7 @@ export function AccountsView({ name, accounts }: { name: string; accounts: Accou
     return (
       <AuthCard
         title={`Welcome, ${name}`}
-        description="Add your first account to start. It can be a bank account, an e-wallet or cash."
+        description="Add your first account to start. Pick a template, such as cash on hand, GCash or your bank, and see it as a card."
       >
         <AddAccount hasAccounts={false} />
         <SignOutButton />
