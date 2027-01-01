@@ -61,14 +61,16 @@ function validate(input: AccountInput): AccountFields {
     throw new AccountNameTooLongError(MAX_NAME_LENGTH, name.length);
   if (!isAccountType(input.type)) throw new AccountTypeInvalidError(input.type, ACCOUNT_TYPES);
   const allowed = templatesFor(input.type);
+  const allowedLabels = allowed.map((template) => ACCOUNT_TEMPLATE_LABELS[template]);
   if (!isAccountTemplate(input.template)) {
-    throw new AccountTemplateInvalidError(input.template, allowed);
+    throw new AccountTemplateInvalidError(input.template, allowed, undefined, allowedLabels);
   }
   if (!allowed.includes(input.template)) {
     throw new AccountTemplateInvalidError(
       input.template,
       allowed,
       `${ACCOUNT_TEMPLATE_LABELS[input.template]} is only for debit accounts, because money you owe cannot be cash on hand.`,
+      allowedLabels,
     );
   }
   const accountNumber = cleanAccountNumber(input.accountNumber);

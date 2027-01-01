@@ -130,14 +130,20 @@ export class AccountTypeInvalidError extends AppError {
 }
 
 export class AccountTemplateInvalidError extends AppError {
-  constructor(received: string, allowed: readonly string[], problem?: string) {
+  constructor(
+    received: string,
+    allowed: readonly string[],
+    problem?: string,
+    /** The names to show the person, in the same order as `allowed`. */
+    labels: readonly string[] = allowed,
+  ) {
     super(
       "ACCOUNT_TEMPLATE_INVALID",
       422,
       problem ??
         (received ? `"${received}" is not an account template.` : "Choose an account template."),
       {
-        hint: `Choose one of: ${allowed.join(", ")}.`,
+        hint: `Choose one of: ${labels.join(", ")}.`,
         details: { field: "template", allowed },
       },
     );
