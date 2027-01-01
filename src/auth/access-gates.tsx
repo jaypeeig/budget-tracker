@@ -5,12 +5,16 @@ import { decideAccess, decideAdminAccess } from "./auth.access";
 import { getCurrentUser } from "./auth.session";
 
 /** Shows its children to approved users and admins; sends everyone else where they belong. */
-export async function WhenApproved({ children }: { children: (name: string) => ReactNode }) {
+export async function WhenApproved({
+  children,
+}: {
+  children: (user: { id: string; name: string }) => ReactNode;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const decision = decideAccess(user);
   if (!decision.allowed) redirect(decision.redirectTo);
-  return children(user.name);
+  return children({ id: user.id, name: user.name });
 }
 
 /** Shows its children only to signed-in users still waiting for approval. */
