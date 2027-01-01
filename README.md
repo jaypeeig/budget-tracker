@@ -1,6 +1,6 @@
 # Budget Tracker
 
-A small, accessible budget tracker for a family. People register, the admin approves them, and approved people sign in. The budget features themselves come next.
+A small, accessible budget tracker for a family. People register, the admin approves them, and approved people sign in and add the accounts where they keep their money. Transactions and budgets come next.
 
 Live: <https://ign-budget-tracker.vercel.app>
 
@@ -10,6 +10,7 @@ Live: <https://ign-budget-tracker.vercel.app>
 - Registration and sign-in with email and password, plus forgot-password.
 - **Admin approval**: a new account waits on a "Waiting for approval" page until the admin approves it.
 - **Admin dashboard** (`/admin`, separate sign-in at `/admin/login`): see everyone who registered, approve, disable, enable, and set a new password.
+- **Money accounts** (`/app`): a new user's first screen is the add-account form; afterwards they see their list. Each account has a name, a type (bank, e-wallet or cash), a starting balance and a currency (Philippine peso for now, stored per account). They can edit and delete their accounts. Names are unique per user, ignoring case; the starting balance is zero or more and stored as whole centavos.
 - Optional email (verification and password reset) through any SMTP server or Brevo. Off by default.
 
 ## Quick start (run it locally)
@@ -72,6 +73,17 @@ flowchart LR
 
 An admin is an ordinary account with the `admin` role. Disabling someone blocks sign-in and ends their sessions. If someone forgets their password and email is off, the admin sets a new one from the dashboard.
 
+### Money accounts API
+
+Signed-in, approved users (and admins) only, and each person sees only their own accounts. Errors come back as `{ error: { code, message, hint } }`.
+
+| Request                   | Does                                                          |
+| ------------------------- | ------------------------------------------------------------- |
+| `GET /api/accounts`       | Lists your accounts                                           |
+| `POST /api/accounts`      | Adds one: `{ name, type, startingBalance }` (pesos as text)   |
+| `PUT /api/accounts/:id`   | Replaces an account's name, type and starting balance         |
+| `DELETE /api/accounts/:id`| Deletes an account. Revisit when transactions exist           |
+
 ## Project layout
 
 | Path                        | Contents                                                           |
@@ -79,6 +91,7 @@ An admin is an ordinary account with the `admin` role. Disabling someone blocks 
 | `src/app`                   | Routes: pages and API handlers. Kept thin                          |
 | `src/auth`                  | Registration, sign-in, approval gate, forms, the Better Auth setup |
 | `src/admin`                 | The dashboard: types, repository, service, controller, UI          |
+| `src/accounts`              | Money accounts: types, repository, service, controller, UI         |
 | `src/email`                 | The email port and its providers (Brevo, SMTP, console)            |
 | `src/errors`                | Named errors with codes, and plain-language messages               |
 | `src/db`                    | Database client and schema                                         |

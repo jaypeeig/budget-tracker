@@ -24,4 +24,4 @@ Every page must meet WCAG 2.2 level AA. `pnpm a11y` (axe-core in Chromium) scans
 
 Automated rules find about a third of WCAG problems. Review by hand: keyboard order and traps, meaningful `alt` text, error messages and instructions in forms, motion and timing, screen-reader announcements. Run the keyboard through any new interactive feature before opening the PR.
 
-A new public route is picked up automatically. A new route behind sign-in needs a persona in `PERSONAS` in `scripts/check-a11y.mjs`. Dynamic routes (`[param]`) are not scanned yet.
+A new public route is picked up automatically. A new route behind sign-in needs a persona in `PERSONAS` in `scripts/check-a11y.mjs`. A persona can also list `views`: buttons pressed one at a time (from a fresh page load) so the scan covers the state they open, such as an add or edit form. Sign-in is rate limited, so personas sign in one after another. Dynamic routes (`[param]`) are not scanned yet.
