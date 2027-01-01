@@ -112,10 +112,15 @@ export class AccountNameTakenError extends AppError {
 
 export class AccountTypeInvalidError extends AppError {
   constructor(received: string, allowed: readonly string[]) {
-    super("ACCOUNT_TYPE_INVALID", 422, `"${received}" is not an account type.`, {
-      hint: `Choose one of: ${allowed.join(", ")}.`,
-      details: { field: "type", allowed },
-    });
+    super(
+      "ACCOUNT_TYPE_INVALID",
+      422,
+      received ? `"${received}" is not an account type.` : "Choose an account type.",
+      {
+        hint: `Choose one of: ${allowed.join(", ")}.`,
+        details: { field: "type", allowed },
+      },
+    );
   }
 }
 
