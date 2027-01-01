@@ -6,11 +6,21 @@ import {
   buildAccountsRepository,
 } from "../../tests/builders/build-accounts-repository";
 import { createAccountsService } from "./accounts.service";
-import { MAX_NAME_LENGTH, MAX_STARTING_BALANCE_MINOR } from "./accounts.types";
+import {
+  MAX_ACCOUNT_NUMBER_LENGTH,
+  MAX_NAME_LENGTH,
+  MAX_STARTING_BALANCE_MINOR,
+} from "./accounts.types";
 
 const ADA = "user-ada";
 const BEN = "user-ben";
-const VALID = { name: "GCash", type: "e-wallet", startingBalanceMinor: 25_050 };
+const VALID = {
+  name: "GCash",
+  type: "debit",
+  template: "gcash",
+  accountNumber: "",
+  startingBalanceMinor: 25_050,
+};
 
 function serviceWith(seed: Record<string, ReturnType<typeof buildAccount>[]> = {}) {
   const { repository, rowsOf } = buildAccountsRepository(seed);
@@ -43,13 +53,74 @@ describe("accounts service create", () => {
     });
   });
 
-  describe("Given a type that is not bank, e-wallet or cash", () => {
+  describe("Given a type that is not debit or credit", () => {
     describe("When an account is created", () => {
       it("Then it throws ACCOUNT_TYPE_INVALID", async () => {
         const { service } = serviceWith();
 
-        await expect(service.create(ADA, { ...VALID, type: "crypto" })).rejects.toMatchObject({
+        await expect(service.create(ADA, { ...VALID, type: "bank" })).rejects.toMatchObject({
           code: "ACCOUNT_TYPE_INVALID",
+        });
+      });
+    });
+  });
+
+  describe("Given a template that does not exist", () => {
+    describe("When an account is created", () => {
+      it("Then it throws ACCOUNT_TEMPLATE_INVALID", async () => {
+        const { service } = serviceWith();
+
+        await expect(service.create(ADA, { ...VALID, template: "paypal" })).rejects.toMatchObject({
+          code: "ACCOUNT_TEMPLATE_INVALID",
+        });
+      });
+    });
+  });
+
+  describe("Given no template was chosen", () => {
+    describe("When an account is created", () => {
+      it("Then it throws ACCOUNT_TEMPLATE_INVALID", async () => {
+        const { service } = serviceWith();
+
+        await expect(service.create(ADA, { ...VALID, template: "" })).rejects.toMatchObject({
+          code: "ACCOUNT_TEMPLATE_INVALID",
+        });
+      });
+    });
+  });
+
+  describe("Given a credit account on the On hand template", () => {
+    describe("When an account is created", () => {
+      it("Then it throws ACCOUNT_TEMPLATE_INVALID, because money you owe is not cash on hand", async () => {
+        const { service } = serviceWith();
+
+        await expect(
+          service.create(ADA, { ...VALID, type: "credit", template: "on-hand" }),
+        ).rejects.toMatchObject({ code: "ACCOUNT_TEMPLATE_INVALID" });
+      });
+    });
+  });
+
+  describe("Given an account number with letters in it", () => {
+    describe("When an account is created", () => {
+      it("Then it throws ACCOUNT_NUMBER_INVALID", async () => {
+        const { service } = serviceWith();
+
+        await expect(
+          service.create(ADA, { ...VALID, accountNumber: "12AB34" }),
+        ).rejects.toMatchObject({ code: "ACCOUNT_NUMBER_INVALID" });
+      });
+    });
+  });
+
+  describe("Given an account number longer than the limit", () => {
+    describe("When an account is created", () => {
+      it("Then it throws ACCOUNT_NUMBER_INVALID", async () => {
+        const { service } = serviceWith();
+        const accountNumber = "1".repeat(MAX_ACCOUNT_NUMBER_LENGTH + 1);
+
+        await expect(service.create(ADA, { ...VALID, accountNumber })).rejects.toMatchObject({
+          code: "ACCOUNT_NUMBER_INVALID",
         });
       });
     });
@@ -113,14 +184,16 @@ describe("accounts service create", () => {
     });
   });
 
-  describe("Given a valid e-wallet with a starting balance of 250.50 pesos", () => {
+  describe("Given a valid GCash debit account with a starting balance of 250.50 pesos", () => {
     describe("When the account is created with extra spaces around the name", () => {
-      it("Then it is saved in Philippine pesos with the trimmed name", async () => {
+      it("Then it is saved in Philippine pesos, trimmed, with no account number", async () => {
         const { service } = serviceWith();
 
         expect(await service.create(ADA, { ...VALID, name: "  GCash  " })).toMatchObject({
           name: "GCash",
-          type: "e-wallet",
+          type: "debit",
+          template: "gcash",
+          accountNumber: null,
           currency: "PHP",
           startingBalanceMinor: 25_050,
         });
@@ -131,6 +204,48 @@ describe("accounts service create", () => {
         await service.create(ADA, VALID);
 
         expect(rowsOf(ADA)).toHaveLength(1);
+      });
+    });
+  });
+
+  describe("Given an account number with spaces around it", () => {
+    describe("When the account is created", () => {
+      it("Then the number is saved trimmed", async () => {
+        const { service } = serviceWith();
+
+        expect(
+          await service.create(ADA, { ...VALID, accountNumber: " 0917 123-4567 " }),
+        ).toMatchObject({ accountNumber: "0917 123-4567" });
+      });
+    });
+  });
+
+  describe("Given a credit card on the BPI template with 5,000 pesos owed", () => {
+    describe("When the account is created", () => {
+      it("Then it is saved as a credit account on that template", async () => {
+        const { service } = serviceWith();
+
+        expect(
+          await service.create(ADA, {
+            ...VALID,
+            name: "BPI Gold",
+            type: "credit",
+            template: "bpi",
+            startingBalanceMinor: 500_000,
+          }),
+        ).toMatchObject({ type: "credit", template: "bpi", startingBalanceMinor: 500_000 });
+      });
+    });
+  });
+
+  describe("Given cash on hand", () => {
+    describe("When the account is created with the On hand template", () => {
+      it("Then it is accepted as a debit account", async () => {
+        const { service } = serviceWith();
+
+        expect(
+          await service.create(ADA, { ...VALID, name: "Wallet", template: "on-hand" }),
+        ).toMatchObject({ type: "debit", template: "on-hand" });
       });
     });
   });
@@ -202,13 +317,13 @@ describe("accounts service update", () => {
       it("Then it throws ACCOUNT_NAME_TAKEN", async () => {
         const { service } = serviceWith({
           [ADA]: [
-            buildAccount({ id: "w", name: "Wallet", type: "cash" }),
-            buildAccount({ id: "g", name: "GCash", type: "e-wallet" }),
+            buildAccount({ id: "w", name: "Wallet", template: "on-hand" }),
+            buildAccount({ id: "g", name: "GCash", template: "gcash" }),
           ],
         });
 
         await expect(
-          service.update(ADA, "w", { ...VALID, name: "GCash", type: "cash" }),
+          service.update(ADA, "w", { ...VALID, name: "GCash", template: "on-hand" }),
         ).rejects.toMatchObject({ code: "ACCOUNT_NAME_TAKEN" });
       });
     });
@@ -222,6 +337,23 @@ describe("accounts service update", () => {
         expect(
           await service.update(ADA, "g", { ...VALID, name: "gcash", startingBalanceMinor: 500 }),
         ).toMatchObject({ id: "g", name: "gcash", startingBalanceMinor: 500 });
+      });
+    });
+  });
+
+  describe("Given a debit account on BPI", () => {
+    describe("When it is changed to a credit account on UnionBank with an account number", () => {
+      it("Then the type, template and number are all updated", async () => {
+        const { service } = serviceWith({ [ADA]: [buildAccount({ id: "a1" })] });
+
+        expect(
+          await service.update(ADA, "a1", {
+            ...VALID,
+            type: "credit",
+            template: "unionbank",
+            accountNumber: "1234",
+          }),
+        ).toMatchObject({ type: "credit", template: "unionbank", accountNumber: "1234" });
       });
     });
   });

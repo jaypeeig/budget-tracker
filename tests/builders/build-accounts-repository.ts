@@ -4,7 +4,9 @@ export function buildAccount(overrides: Partial<Account> = {}): Account {
   return {
     id: "account-1",
     name: "BPI Savings",
-    type: "bank",
+    type: "debit",
+    template: "bpi",
+    accountNumber: null,
     currency: "PHP",
     startingBalanceMinor: 150_000,
     createdAt: "2026-11-01T10:00:00.000Z",
